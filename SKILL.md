@@ -36,14 +36,32 @@ When installed in **Meta Muse**, run a short interactive interview (also availab
    - `casual` — **Basic milestones**: steady, approachable progression, lower evolution thresholds, frequent optional look refreshes.
    - `balanced` *(default)* — **Meaningful milestones**: verified accomplishments drive XP and evolution.
    - `hardcore` — **Big milestones only**: only `major` (50 XP+) and `exceptional` (100 XP+) milestones award XP or count toward evolution.
-5. **Browser neutral-pose lookup & avatar identity:** Use the Meta Muse **browser** to look up official references for the chosen Pokémon and select a **calm, neutral, standing portrait looking toward the camera** — never mid-move, mid-attack, jumping, or action frames. Record any user-supplied pose examples as style guidance (see `docs/LOOK-AND-POSE-WORKFLOW.md`). When the user asks you to "be this Pokémon", update your Meta Muse avatar/identity tools (with user confirmation) in addition to recording `avatar.official_artwork_url` in `profile.json`.
+5. **Live Muse avatar (exact tool flow — never fake completion):**
+   - Use Meta Muse's browser to check official references and confirm a **calm, neutral, standing, camera-facing pose** (record via `browser-verify` ONLY after the browser check actually happens).
+   - Call `avatar.create` for a new/replacement avatar, or `avatar.edit` to restyle an existing one. Preserve the official species design; reject mid-move/action frames.
+   - **Show the candidate(s) and let the user choose.** Only call `avatar.set` **after** the user picks one.
+   - Never claim the avatar is updated before `avatar.set` succeeds. An official artwork URL in `profile.json` is **not** the live Muse avatar. After `avatar.set` succeeds, run:
+     ```bash
+     python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py avatar-confirm \
+       --profile-dir ~/workspace/pokemon-growth/pokedex/<agent-id> --source avatar.set
+     ```
+   - **Evolution and approved cosmetics repeat this exact loop:** generate/edit → user approval → `avatar.set` → `avatar-confirm` → update profile & Space.
 6. **Any official Pokémon (PokéAPI generator):** If the chosen species is not in `data/species_catalog.json`, run:
    ```bash
    python3 ~/workspace/custom-skills/pokemon_growth/scripts/fetch_species.py "<species>" \
      --out ~/workspace/pokemon-growth/species/<species>.json
    ```
-   Then pass `--species-json ~/workspace/pokemon-growth/species/<species>.json` to `init`.
-7. **Real Meta Muse Space creation:** Generating `pokedex.html` and `space-manifest.json` does **not** create a Space by itself. Use Meta Muse's Space / artifact tools to create (or update, with confirmation if one already exists) the Pokédex web app using `pokedex.html`, then record the returned `space_id` in `profile.json -> muse_space.space_id` and set `sync_status: "synced"` (see `docs/META-MUSE-SPACE.md`).
+   Then pass `--species-json ~/workspace/pokemon-growth/species/<species>.json` to `init`. Pass `--focus "<goal>"` so `init` seeds **personalised starting milestones** inside `achievements.json` (not just storing `focus_areas`).
+7. **Real Meta Muse Space creation (exact tool flow — never fake sync):**
+   - Generating `pokedex.html` and `space-manifest.json` does **not** create a Space. `pokedex.html` is only an export/fallback, never the Space itself.
+   - Call `artifact.list` first so an existing Pokédex Space is **reused**, never duplicated (including after restart).
+   - If none exists, create it with `artifact.create_web_static` or `artifact.create_web_fullstack` (whichever fits).
+   - Only **after** creation succeeds, save the returned Space slug/ID and mark `"synced"`:
+     ```bash
+     python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py space-link \
+       --profile-dir ~/workspace/pokemon-growth/pokedex/<agent-id> --space-id <returned-slug-or-id>
+     ```
+   - On every milestone, XP, evolution, cosmetic, or weekly-review change, update that **same** Space with `artifact.edit` — never create a new Space each time.
 8. **Starting level:** Default Level 1. If starting higher, set `starting_baseline_xp` without fabricating fake achievements. If the selected Pokémon is already evolved, keep it at that species and preserve its canonical evolution family for context.
 
 ## Paths & separate state (never mix repo and user data)

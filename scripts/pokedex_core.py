@@ -524,7 +524,8 @@ def init_profile(
             "pose_preference": "standing_neutral_camera_facing",
             "user_pose_examples": list(pose_examples or []),
             "preferred_card_style": preferred_card_style,
-            "browser_verified": bool(species_info.get("chain_verified")),
+            # Must ONLY become true after an actual browser check succeeds.
+            "browser_verified": False,
         },
         "muse_space": {
             "enabled": True,
@@ -533,7 +534,9 @@ def init_profile(
             "title": f"{agent_name.strip()}'s Pokédex — {species_info['name']}",
             "entry_file": "pokedex.html",
             "space_id": None,
+            # Must ONLY become "synced" after artifact.create_web_* / artifact.edit succeeds.
             "sync_status": "ready_to_create",
+            "last_synced_at": None,
         },
         "avatar": {
             "species": species_info["name"],
@@ -549,9 +552,16 @@ def init_profile(
             "artwork_source_name": species_info.get("artwork_source_name"),
             "accessed_date": species_info.get("accessed_date") or today,
             "shiny_reference": species_info.get("shiny"),
+            "live_avatar": {
+                "set": False,
+                "source": None,
+                "updated_at": None,
+                "note": "Official artwork URL is NOT the live Muse avatar until avatar.set succeeds.",
+            },
             "pose_spec": {
                 "style": "standing_neutral_camera_facing",
-                "pose_verified": bool(species_info.get("official_artwork_url")),
+                # Must ONLY become true after an actual browser/image verification confirms neutral pose.
+                "pose_verified": False,
                 "reject_action_poses": True,
                 "notes": "Calm, neutral, standing Pokémon looking at the camera — not mid-move or mid-attack.",
                 "user_examples": list(pose_examples or []),
@@ -597,11 +607,43 @@ def init_profile(
     }
     profile["evolution"]["history"][0]["date"] = today
 
+    seeded_items: list[dict[str, Any]] = []
+    if focus_areas:
+        xp_tier = "major" if diff_key == "hardcore" else ("significant" if diff_key == "balanced" else "small")
+        xp_val = XP_TIERS[xp_tier]
+        for idx, area in enumerate(focus_areas, start=1):
+            clean_area = area.strip()
+            if not clean_area:
+                continue
+            seeded_items.append(
+                {
+                    "id": f"ms-focus-{idx:02d}-{slugify(clean_area)[:24]}",
+                    "name": f"First Verified Milestone: {clean_area}",
+                    "category": "Project completion" if diff_key == "hardcore" else "Execution and delivery",
+                    "description": f"Personalised starting milestone derived from onboarding focus area: {clean_area}.",
+                    "completion_criteria": f"Complete and verify one real, evidence-backed outcome in {clean_area}.",
+                    "status": "in_progress",
+                    "progress_percent": 0.0,
+                    "progress_basis": "0 of 2 starting checklist steps completed.",
+                    "criteria_checklist": [
+                        {"label": f"Define a concrete target for {clean_area}", "done": False},
+                        {"label": f"Deliver and verify evidence for {clean_area}", "done": False},
+                    ],
+                    "evidence": None,
+                    "dedup_key": None,
+                    "date_started": today,
+                    "date_completed": None,
+                    "xp_reward": xp_val,
+                    "xp_tier": xp_tier,
+                    "unlocks": {},
+                }
+            )
+
     achievements: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "agent_id": safe_id,
         "categories": list(DEFAULT_CATEGORIES),
-        "items": [],
+        "items": seeded_items,
     }
 
     weekly_reviews: dict[str, Any] = {
@@ -634,6 +676,71 @@ def set_difficulty_mode(
         profile["onboarding"]["difficulty_mode"] = key
     save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=updated_date or utc_today())
     return {"difficulty_mode": key, "label": rules["label"], "rules": rules, "approved_by": approved_by.strip()}
+
+
+def record_space_sync(
+    agent_dir: Path,
+    *,
+    space_id: str,
+    title: str | None = None,
+    synced_date: str | None = None,
+) -> dict[str, Any]:
+    """Record a real Meta Muse Space slug/ID after artifact.create_web_* or artifact.edit succeeds."""
+    if not space_id.strip():
+        raise PokedexError("space_id cannot be empty.")
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    today = synced_date or utc_today()
+    ms = profile.setdefault("muse_space", {})
+    ms["space_id"] = space_id.strip()
+    if title:
+        ms["title"] = title.strip()
+    ms["sync_status"] = "synced"
+    ms["last_synced_at"] = today
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=today)
+    return dict(ms)
+
+
+def confirm_live_avatar(
+    agent_dir: Path,
+    *,
+    source: str = "avatar.set",
+    updated_date: str | None = None,
+) -> dict[str, Any]:
+    """Record that the live Meta Muse avatar was updated via avatar.set after user approval."""
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    today = updated_date or utc_today()
+    live = profile["avatar"].setdefault("live_avatar", {})
+    live["set"] = True
+    live["source"] = source.strip() or "avatar.set"
+    live["updated_at"] = today
+    live["note"] = f"Live Muse avatar confirmed via {live['source']}."
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=today)
+    return dict(live)
+
+
+def record_browser_verification(
+    agent_dir: Path,
+    *,
+    verified_url: str,
+    pose_verified: bool = True,
+    verified_date: str | None = None,
+) -> dict[str, Any]:
+    """Record that an actual browser check verified the official species and calm standing pose."""
+    if not verified_url.strip().startswith("https://"):
+        raise PokedexError("verified_url must be an https:// URL from an actual browser check.")
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    today = verified_date or utc_today()
+    profile.setdefault("onboarding", {})["browser_verified"] = True
+    profile["avatar"].setdefault("pose_spec", {})["pose_verified"] = bool(pose_verified)
+    profile["avatar"]["pose_spec"]["verified_url"] = verified_url.strip()
+    profile["avatar"]["pose_spec"]["verified_at"] = today
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=today)
+    return {
+        "browser_verified": True,
+        "pose_verified": bool(pose_verified),
+        "verified_url": verified_url.strip(),
+        "verified_at": today,
+    }
 
 
 def add_milestone(

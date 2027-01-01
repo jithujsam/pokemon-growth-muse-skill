@@ -25,6 +25,7 @@ from pokedex_core import (
     complete_milestone,
     compute_level_from_xp,
     compute_look_inventory,
+    confirm_live_avatar,
     decide_cosmetic,
     export_profile,
     get_onboarding_interview,
@@ -32,7 +33,9 @@ from pokedex_core import (
     load_agent,
     queue_cosmetic_suggestion,
     queue_evolution_approval,
+    record_browser_verification,
     record_learning_or_trust_note,
+    record_space_sync,
     run_weekly_review,
     set_difficulty_mode,
     total_xp_for_level,
@@ -578,6 +581,46 @@ class TestPokemonGrowthScenarios(unittest.TestCase):
         )
         self.assertIsNotNone(node)
         self.assertEqual(stage, 2)
+
+
+    def test_15_eevee_casual_monday_acceptance_flow(self) -> None:
+        d = init_profile(
+            self.root,
+            "eevee",
+            "Eevee",
+            "Eevee",
+            role="Web Developer",
+            difficulty_mode="casual",
+            review_day="Monday",
+            focus_areas=["web development"],
+            created_date="2027-01-01",
+        )
+        prof, ach, _ = load_agent(d)
+        # No false completion before tools actually run
+        self.assertFalse(prof["onboarding"]["browser_verified"])
+        self.assertFalse(prof["avatar"]["pose_spec"]["pose_verified"])
+        self.assertFalse(prof["avatar"]["live_avatar"]["set"])
+        self.assertIsNone(prof["muse_space"]["space_id"])
+        self.assertEqual(prof["muse_space"]["sync_status"], "ready_to_create")
+        # Focus areas must seed personalised starting milestones in achievements.json
+        self.assertEqual(len(ach["items"]), 1)
+        self.assertIn("web development", ach["items"][0]["name"].lower())
+        self.assertEqual(ach["items"][0]["status"], "in_progress")
+        self.assertEqual(prof["progression"]["level"], 1)
+        self.assertEqual(prof["progression"]["total_xp"], 0)
+        self.assertEqual(prof["meta"]["review_day"], "Monday")
+
+        # After real browser check, avatar.set, and artifact.create_web_static succeed:
+        record_browser_verification(d, verified_url="https://www.pokemon.com/us/pokedex/eevee")
+        confirm_live_avatar(d, source="avatar.set")
+        record_space_sync(d, space_id="eevee-pokedex-space", synced_date="2027-01-01")
+        prof, _, _ = load_agent(d)
+        self.assertTrue(prof["onboarding"]["browser_verified"])
+        self.assertTrue(prof["avatar"]["pose_spec"]["pose_verified"])
+        self.assertTrue(prof["avatar"]["live_avatar"]["set"])
+        self.assertEqual(prof["muse_space"]["space_id"], "eevee-pokedex-space")
+        self.assertEqual(prof["muse_space"]["sync_status"], "synced")
+        self.assertEqual(validate_profile(d), [])
 
 
 if __name__ == "__main__":

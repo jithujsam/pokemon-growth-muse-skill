@@ -20,6 +20,7 @@ from pokedex_core import (
     check_evolution_eligibility,
     complete_milestone,
     compute_look_inventory,
+    confirm_live_avatar,
     decide_cosmetic,
     export_profile,
     get_onboarding_interview,
@@ -28,7 +29,9 @@ from pokedex_core import (
     load_species_catalog,
     queue_cosmetic_suggestion,
     queue_evolution_approval,
+    record_browser_verification,
     record_learning_or_trust_note,
+    record_space_sync,
     run_weekly_review,
     set_difficulty_mode,
     update_milestone_progress,
@@ -81,6 +84,23 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_sp = sub.add_parser("space-manifest", help="Emit the Meta Muse Space Pokédex web app manifest")
     p_sp.add_argument("--profile-dir", type=Path, required=True)
+
+    p_sl = sub.add_parser("space-link", help="Save real Meta Muse Space slug/ID after artifact.create_web_* / artifact.edit succeeds")
+    p_sl.add_argument("--profile-dir", type=Path, required=True)
+    p_sl.add_argument("--space-id", required=True, help="Space slug or ID returned by artifact.create_web_*")
+    p_sl.add_argument("--title", default=None)
+    p_sl.add_argument("--date", default=None)
+
+    p_av = sub.add_parser("avatar-confirm", help="Mark live Muse avatar as set ONLY after avatar.set succeeds")
+    p_av.add_argument("--profile-dir", type=Path, required=True)
+    p_av.add_argument("--source", default="avatar.set")
+    p_av.add_argument("--date", default=None)
+
+    p_bv = sub.add_parser("browser-verify", help="Mark browser/pose verification true ONLY after an actual browser check")
+    p_bv.add_argument("--profile-dir", type=Path, required=True)
+    p_bv.add_argument("--url", required=True, help="Verified https:// URL")
+    p_bv.add_argument("--no-pose", action="store_true", help="Do not mark pose_verified true")
+    p_bv.add_argument("--date", default=None)
 
     # milestone add
     p_ms = sub.add_parser("milestone-add", help="Add an active milestone or completed achievement")
@@ -234,6 +254,32 @@ def main(argv: list[str] | None = None) -> int:
         elif cmd == "space-manifest":
             profile, _, _ = load_agent(args.profile_dir)
             _print_json(build_space_manifest(profile))
+        elif cmd == "space-link":
+            _print_json(
+                record_space_sync(
+                    args.profile_dir,
+                    space_id=args.space_id,
+                    title=args.title,
+                    synced_date=args.date,
+                )
+            )
+        elif cmd == "avatar-confirm":
+            _print_json(
+                confirm_live_avatar(
+                    args.profile_dir,
+                    source=args.source,
+                    updated_date=args.date,
+                )
+            )
+        elif cmd == "browser-verify":
+            _print_json(
+                record_browser_verification(
+                    args.profile_dir,
+                    verified_url=args.url,
+                    pose_verified=not args.no_pose,
+                    verified_date=args.date,
+                )
+            )
         elif cmd == "milestone-add":
             xp_val: int | str = int(args.xp) if args.xp.isdigit() else args.xp
             rec = add_milestone(
