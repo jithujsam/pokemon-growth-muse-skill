@@ -9,6 +9,7 @@ Reference screenshots:
 
 ## 1. Handheld Pokédex Device (Top Section)
 
+- **Space identity emoji:** Use the **same emoji already set for the Muse avatar** so the Space feels cohesive and recognisable. If none is set, use a simple handheld/gaming icon (e.g., `🎮` or `📟`) rather than a random unrelated animal emoji.
 - **Shell:** Red handheld Pokédex device, rounded corners, clean padding.
 - **Top bar:** Large glowing **blue circular lens**, three small indicator lights (**red, yellow, green**), and subtle **speaker slits**.
 - **Cream LCD screen:** Crisp, readable inset display showing:
