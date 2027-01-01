@@ -1,14 +1,17 @@
 # Schedule, XP, Friendship & Happiness
 
-No milestone lists. No daily bookkeeping. Growth is driven by **three game-style bars** updated silently **twice a week**.
+No manual bond logging. No milestone lists. No daily bookkeeping. Growth is driven by **three game-style bars** updated **automatically** twice a week.
 
-## Two Silent Checks (Ask Permission First)
+## Two Automatic Silent Checks (Ask Permission First)
 
-Calculate the user's schedule from their weekly reset:
-- **Check 1:** Mid-week (e.g., **Wednesday**)
-- **Check 2:** One day before weekly reset (e.g., **Friday**)
+- **Check 1 (Mid-week):** e.g., **Wednesday**
+- **Check 2 (One day before weekly reset):** e.g., **Friday**
 
-**Redundancy rule:** The second check catches anything missed if the first check failed — **never duplicate XP**.
+Each check automatically assesses bond, interaction, genuine help, learning, and the capped usage bonus, then updates the profile, tracker, and Space quietly.
+
+**Duplicate & redundancy rule:** Duplicate runs of the same check are rejected (**no double XP**). If the first check failed, the second catches up cleanly.
+
+**Internal history only:** Growth history is stored inside the profile for continuity and **never shown** in the Pokédex Space. Backup, restore, and reset remain supported on user request.
 
 ## The Three Bars
 
@@ -25,8 +28,8 @@ Calculate the user's schedule from their weekly reset:
 ## Small Capped Usage Bonus
 
 Usage is a **small capped bonus**, never the main XP driver:
-- **Mid-week check:** Weekly usage **over 50%** → small bonus.
-- **Second check:** Weekly usage **over 90%** → small bonus.
+- **Wednesday (mid-week):** Weekly usage **over 50%** → small bonus.
+- **Friday (pre-reset):** Weekly usage **over 90%** → small bonus.
 - **100% before weekly reset:** One-time bonus only (never doubled).
 - **Usage unknown:** Fall back to **bond only** — never guess usage.
 
@@ -48,6 +51,6 @@ Chosen once during onboarding (memory first):
 ## Anti-Farming & Integrity
 
 - Evidence of **genuine growth only**.
-- **Reject duplicates.** One real accomplishment or bonus counts once.
+- **Reject duplicates.** One real accomplishment or check counts once.
 - **Quiet periods stay plain.** Never manufacture XP.
 - Never deduct XP for honest mistakes.

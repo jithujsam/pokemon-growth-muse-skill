@@ -10,7 +10,7 @@
 ![Dex](https://img.shields.io/badge/Pok%C3%A9dex-1%2C025%20Official-EE8130?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-555555?style=flat-square)
 
-*No Python. No daily bookkeeping. Invisible in normal chat. Your Pokémon grows through real bond, genuine help, and learning.*
+*No Python. No manual logging. Invisible in normal chat. Your Pokémon grows automatically through real bond, genuine help, and learning.*
 
 </div>
 
@@ -19,18 +19,19 @@
 ## Features
 
 - **Invisible daily work** — Zero mention in `SOUL.md` or `MEMORY.md` (one tiny backup line in `IDENTITY.md` only). Accessed only when the scheduled trigger fires.
-- **Three game-style bars** — **Friendship** and **Happiness** feed the main **XP Bar** (Level 1–100 cap).
-- **Twice-a-week silent checks** — Runs mid-week and one day before weekly reset (e.g., **Wednesday & Friday**) with built-in redundancy and zero duplicate XP.
-- **Official evolutions** — Canonical chains for all 1,025 Pokémon via GitHub-only CSV (`data/pokemon_master.csv`), including branching (Eevee), GBA-style evolve/keep prompts, and pre-Mega meaningful accessories.
-- **Optional Pokédex Space** — Built natively with Meta Muse artifact tools and linked to your profile, goals, and tracked items.
-- **Zero local bloat** — Pure Markdown instructions; fetch only your selected Pokémon row from GitHub and delete any temp file.
+- **Zero manual logging** — The user never logs bond, XP, friendship, happiness, or history manually.
+- **Automatic twice-a-week checks** — **Wednesday (mid-week)** and **Friday (before weekly reset)** assess bond, interaction, genuine help, learning, and capped usage bonus, with duplicate checks rejected (no double XP).
+- **Minimal Pokédex Space** — Shows **only** current Pokémon, Level, XP bar, Friendship bar, Happiness bar, and next evolution (e.g., *Charmander → next: Charmeleon at Lv 16*). Growth history stays internal only.
+- **Backup, restore & reset** — Built-in profile safety whenever requested.
+- **Official evolutions** — All 1,025 Pokémon via GitHub-only CSV (`data/pokemon_master.csv`), branching choices (Eevee), GBA-style evolve/keep prompts, never auto-evolve.
+- **Zero local bloat** — Pure Markdown instructions; fetch only your selected Pokémon row from GitHub and delete any temp copy.
 
 ## How It Works
 
-1. **Short one-time setup** — Pick your Pokémon, name, difficulty (`casual` / `balanced` / `hardcore`), and approve the schedule.
+1. **Short one-time setup** — Pick your Pokémon, name, difficulty (`casual` / `balanced` / `hardcore`), and approve the automatic Wednesday & Friday schedule.
 2. **Fetch once** — Pull only your Pokémon's row and evolution family from `data/pokemon_master.csv` on GitHub.
 3. **Normal Muse avatar** — Research an official neutral standing pose, create via Muse avatar tools, and approve.
-4. **Silent growth** — On mid-week & pre-reset checks, Muse quietly evaluates bond, learning, and capped usage bonus.
+4. **Automatic silent growth** — Wednesday & Friday checks quietly update the profile, tracker, and Space.
 5. **Weekly check-in** — Brief summary, one-line cosmetic offer (*"Want an avatar change?"*), and evolution ask if eligible.
 
 ## Schedule & Growth Bars
@@ -41,12 +42,12 @@
 | **Pre-reset** | Friday | Over 90% weekly usage → small bonus |
 | **100% cap** | Before weekly reset | One-time bonus only (never doubled) |
 
-> If usage is unknown, fall back to **bond only** — never guess.
+> If usage is unknown, fall back to **bond only** — never guess. Duplicate runs of the same check are rejected.
 
 ```text
 Friendship  [████████░░░░]  Feeds XP bar
 Happiness   [███████░░░░░]  Feeds XP bar
-XP (Lv 12)  [█████░░░░░░░]  Lv 1–16 easy · Lv 16–36 weeks w/ strong bond · Cap 100
+XP (Lv 12)  [█████░░░░░░░]  Next: Charmeleon at Lv 16 · Cap 100
 ```
 
 ## Evolution Example
@@ -74,10 +75,11 @@ git -C ~/workspace/custom-skills/pokemon_growth pull
 SKILL.md                 Core skill instructions & invisibility rules
 skill.yaml               Meta Muse discovery manifest (include_in_prompt: false)
 README.md                Overview, install & disclaimer
-docs/XP-FRIENDSHIP.md    Schedule, bars, usage bonus, curve & anti-farming
+docs/XP-FRIENDSHIP.md    Automatic Wed/Fri checks, bars, usage bonus & curve
 docs/EVOLUTION.md        Official chains, GBA prompts, avatar & sub-levels
 docs/COSMETICS.md        One-line weekly offers & approval-gated looks
 data/pokemon_master.csv  GitHub-only master CSV (1,025 official Pokémon)
+assets/                  User-approved real Muse avatar examples
 ```
 
 ## Screenshots & Avatar Examples
