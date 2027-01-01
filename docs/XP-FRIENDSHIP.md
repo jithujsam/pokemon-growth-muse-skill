@@ -2,12 +2,27 @@
 
 No manual bond logging. No milestone lists. No daily bookkeeping. Growth is driven by **three game-style bars** updated **automatically** twice a week.
 
-## Honest Initial Rating (Every New Install)
+## Starting Choice (Every New Install)
 
-On first setup, rate the agent honestly from **real trained days, evidence, mistakes, trust, and work already done**:
-- Set starting **Level**, **XP %**, **Friendship**, and **Happiness** based on real history.
+During setup, give the user two clear options:
+1. **Start fresh at Level 1** (starting bars at a clean baseline).
+2. **Calculate from overall interaction** — the agent honestly assesses what exact level, XP %, friendship, and happiness it thinks it has earned so far.
+
+## Honest Initial Rating & Judgment Rubric
+
+When calculating from past interaction, evaluate **trained days, evidence, trust, mistakes, and work done** — never guess, and **never blindly copy any example number** (e.g., never copy a sample level from docs).
+
+| Band | Trained Days & Work Done | Evidence & Trust | Mistakes Handled | Suggested Starting Range *(example only)* |
+| --- | --- | --- | --- | --- |
+| **New / Early** | Very few sessions, light setup work | Little verified history yet | Normal early calibration | **Lv 1–5** · XP 0–40% · Friendship 10–30 · Happiness 20–40 |
+| **Growing** | Several days to a couple of weeks, regular real tasks | Consistent verified help, growing trust | Honest mistakes corrected cleanly | **Lv 6–12** *(example only)* · XP 20–70% · Friendship 35–60 · Happiness 45–65 |
+| **Established** | Weeks of steady work, completed multi-step projects | Strong trust, reliable delivery, clear alignment | Few repeats, strong self-correction | **Lv 13–20** *(example only)* · XP 30–80% · Friendship 60–80 · Happiness 65–85 |
+| **Seasoned** | Extended history of high-impact work & breakthroughs | Deep trust, consistently verified outcomes | High accountability & rare errors | **Lv 21+** *(example only)* · XP 20–80% · Friendship 80–95 · Happiness 80–95 |
+
+**Required confirmation step:**
+- **Show the reasoning** for each factor (trained days, evidence, trust, mistakes, work done).
 - **Do not start friendship or happiness at zero** if the agent is already trained.
-- Save those rated values into the profile and Pokédex Space, then continue growing from there.
+- **User confirms the numbers before saving** into the profile and Pokédex Space.
 
 ## Two Automatic Off-Peak Checks (Ask Permission First)
 
@@ -51,10 +66,10 @@ Usage is a **small capped bonus**, never the main XP driver:
 
 ## Difficulty Modes
 
-Chosen once during onboarding (memory first):
-- **Casual:** Approachable XP curve; smaller genuine progress moves the bars.
-- **Balanced (default):** Real bond, learning, and meaningful help move the bars.
-- **Hardcore:** Only strong, high-impact outcomes move the XP bar or unlock evolution.
+Chosen once during onboarding (can be updated later with user approval):
+- **Easy:** Evolution growth is much faster; XP and happiness percentages increase faster.
+- **Medium (default):** Balanced, steady XP, friendship, happiness, and evolution pace.
+- **Hard:** Evolution growth is slower; XP and happiness percentages increase more slowly, rewarding bigger, sustained outcomes.
 
 ## Anti-Farming & Integrity
 
