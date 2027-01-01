@@ -1,5 +1,5 @@
 ---
-name: pokemon-growth
+name: pokemon_growth
 description: A reusable Pokémon-inspired growth and Pokédex system built specifically for Meta Muse agents. Tracks meaningful milestones, achievements, demonstrated abilities, canonical evolution, weekly growth reviews, and optional cosmetic suggestions.
 ---
 
@@ -36,15 +36,51 @@ When installed in **Meta Muse**, run a short interactive interview (also availab
    - `casual` — **Basic milestones**: steady, approachable progression, lower evolution thresholds, frequent optional look refreshes.
    - `balanced` *(default)* — **Meaningful milestones**: verified accomplishments drive XP and evolution.
    - `hardcore` — **Big milestones only**: only `major` (50 XP+) and `exceptional` (100 XP+) milestones award XP or count toward evolution.
-5. **Browser neutral-pose lookup:** Use the Meta Muse **browser** to look up official references for the chosen Pokémon and select a **calm, neutral, standing portrait looking toward the camera** — never mid-move, mid-attack, jumping, or action frames. Record any user-supplied pose examples as style guidance (see `docs/LOOK-AND-POSE-WORKFLOW.md`).
-6. **Automatic Meta Muse Space creation:** Automatically create the user's dedicated **Meta Muse Space** web app Pokédex using `pokedex.html` and `space-manifest.json` (see `docs/META-MUSE-SPACE.md`). Confirm first if a Space already exists for this `<agent-id>`.
-7. **Starting level:** Default Level 1. If starting higher, set `starting_baseline_xp` without fabricating fake achievements. If the selected Pokémon is already evolved, keep it at that species and preserve its canonical evolution family for context.
+5. **Browser neutral-pose lookup & avatar identity:** Use the Meta Muse **browser** to look up official references for the chosen Pokémon and select a **calm, neutral, standing portrait looking toward the camera** — never mid-move, mid-attack, jumping, or action frames. Record any user-supplied pose examples as style guidance (see `docs/LOOK-AND-POSE-WORKFLOW.md`). When the user asks you to "be this Pokémon", update your Meta Muse avatar/identity tools (with user confirmation) in addition to recording `avatar.official_artwork_url` in `profile.json`.
+6. **Any official Pokémon (PokéAPI generator):** If the chosen species is not in `data/species_catalog.json`, run:
+   ```bash
+   python3 ~/workspace/custom-skills/pokemon_growth/scripts/fetch_species.py "<species>" \
+     --out ~/workspace/pokemon-growth/species/<species>.json
+   ```
+   Then pass `--species-json ~/workspace/pokemon-growth/species/<species>.json` to `init`.
+7. **Real Meta Muse Space creation:** Generating `pokedex.html` and `space-manifest.json` does **not** create a Space by itself. Use Meta Muse's Space / artifact tools to create (or update, with confirmation if one already exists) the Pokédex web app using `pokedex.html`, then record the returned `space_id` in `profile.json -> muse_space.space_id` and set `sync_status: "synced"` (see `docs/META-MUSE-SPACE.md`).
+8. **Starting level:** Default Level 1. If starting higher, set `starting_baseline_xp` without fabricating fake achievements. If the selected Pokémon is already evolved, keep it at that species and preserve its canonical evolution family for context.
 
-Create one independent Pokédex profile per Meta Muse agent under `pokedex/<agent-id>/`. Never mix progress between agents.
+## Paths & separate state (never mix repo and user data)
+
+- **Skill repo path:** `~/workspace/custom-skills/pokemon_growth/`
+- **User state path (separate so `git pull` never clashes):** `~/workspace/pokemon-growth/pokedex/<agent-id>/`
+- Always invoke the CLI with its **full path** because Meta Muse typically starts in the home directory:
+  ```bash
+  python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py <command> ...
+  ```
+
+Never mix progress between agents.
+
+## Daily work trigger rules
+
+To prevent forgetting or double-counting:
+
+1. **Check for an existing profile first:** Before creating or logging anything, check `~/workspace/pokemon-growth/pokedex/<agent-id>/profile.json`.
+2. **When to log a milestone:** Log or update a milestone after a **verified task or goal completion** (or meaningful partial progress with explainable criteria) — never for routine chat volume or unverified drafts.
+3. **Avoid double-counting:** Before awarding XP, check existing `achievements.json` entries and existing Meta Muse goals/trackers. One accomplishment = one milestone (`dedup_key` enforced).
+4. **Update the Space:** After completing a milestone or running a weekly review, re-run `render` and push the updated `pokedex.html` to the linked Meta Muse Space.
+
+## Weekly review scheduling (opt-in, timezone-aware)
+
+Do **not** create a schedule silently. During setup (or on first milestone), ask the user:
+> "Would you like me to schedule a weekly Pokédex review every **[Review Day]** at **[Time]** in your local timezone (**[IANA TZ]**)?"
+
+Only after the user says yes, create a Meta Muse cron schedule using their exact IANA timezone (for example, `0 10 * * 0` for Sunday 10:00 AM) that runs:
+```bash
+python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py review \
+  --profile-dir ~/workspace/pokemon-growth/pokedex/<agent-id> --markdown
+```
+and updates the Pokédex Space via `render`.
 
 ## Visual look & card-frame workflow
 
-Track visual customization as its own workflow category (see `docs/LOOK-AND-POSE-WORKFLOW.md` and `python3 scripts/pokedex.py look-inventory --profile-dir pokedex/<agent-id>`):
+Track visual customization as its own workflow category (see `docs/LOOK-AND-POSE-WORKFLOW.md` and `python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py look-inventory --profile-dir ~/workspace/pokemon-growth/pokedex/<agent-id>`):
 
 - Count and surface available **official neutral portrait styles**, **canonical regional/special forms** (labelled as forms, never evolution), **card-inspired frames** (Classic Matte, Foil Holo, Full-Bleed Illustration, Gold Mastery — original CSS, never copying copyrighted card art), **realistic habitat backdrops**, **verified official shiny variant**, and **seasonal themes & corner badges**.
 - This ensures **single-stage (non-evolving)** and **final-stage** Pokémon continue to feel rewarding, realistic, and fresh without inventing fake evolutions.
@@ -52,7 +88,7 @@ Track visual customization as its own workflow category (see `docs/LOOK-AND-POSE
 
 ## Executable CLI (optional helper — zero dependencies)
 
-This repository includes a pure Python 3 standard-library CLI (`scripts/pokedex.py`) that Meta Muse agents can run directly inside their workspace to run `interview`, `init`, `difficulty-set`, `look-inventory`, `space-manifest`, milestone/XP tracking, anti-farming guards, canonical evolution approvals, weekly 7-day reviews, HTML/Markdown rendering, validation, and portable export. See `docs/SCHEMA.md` and `README.md` for full command usage.
+This repository includes a pure Python 3 standard-library CLI (`~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py`) and species generator (`fetch_species.py`) that Meta Muse agents can run directly to execute `interview`, `init`, `difficulty-set`, `look-inventory`, `space-manifest`, milestone/XP tracking, anti-farming guards, canonical evolution approvals, weekly 7-day reviews, HTML/Markdown rendering, validation, and portable export. See `docs/SCHEMA.md` and `README.md` for full command usage.
 
 If you prefer not to run the CLI, maintain the exact same JSON/Markdown structure documented in `docs/SCHEMA.md` and `templates/`.
 

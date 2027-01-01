@@ -557,5 +557,28 @@ class TestPokemonGrowthScenarios(unittest.TestCase):
         self.assertTrue(any("standing_neutral_camera_facing" in e for e in errs))
 
 
+    def test_14_skill_yaml_and_fetch_species_helpers(self) -> None:
+        skill_yaml = REPO_ROOT / "skill.yaml"
+        self.assertTrue(skill_yaml.exists())
+        text = skill_yaml.read_text(encoding="utf-8")
+        self.assertIn("name: pokemon_growth", text)
+        self.assertIn("include_in_prompt: false", text)
+        self.assertIn("entrypoint: SKILL.md", text)
+
+        import fetch_species
+        trig, cond, lvl = fetch_species._format_condition({"trigger": {"name": "level-up"}, "min_level": 16})
+        self.assertEqual((trig, cond, lvl), ("level", "Level 16", 16))
+        self.assertEqual(fetch_species._species_id_from_url("https://pokeapi.co/api/v2/pokemon-species/448/"), 448)
+        node, stage = fetch_species._find_node(
+            {
+                "species": {"name": "riolu"},
+                "evolves_to": [{"species": {"name": "lucario"}, "evolves_to": []}],
+            },
+            "lucario",
+        )
+        self.assertIsNotNone(node)
+        self.assertEqual(stage, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

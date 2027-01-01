@@ -21,24 +21,33 @@ Give any Meta Muse agent — regardless of role, personality, name, or Pokémon 
 
 ## Installation (Meta Muse)
 
-1. Copy or clone this repository into your Meta Muse workspace skills directory (for example, `skills/pokemon-growth/`).
-2. Confirm `python3 --version` (Python 3.10+ recommended; zero `pip install` needed).
-3. Load `SKILL.md` in Meta Muse and run first-time setup with your agent:
-   - Choose your agent display name and safe lowercase `agent-id`.
-   - Choose any official Pokémon species (and optional form).
-   - Pick your starting level (default: `1`).
-   - Pick your weekly review day (default: `Sunday`).
-4. Only authorise a recurring 7-day Meta Muse schedule if you want automatic weekly review prompts.
-
-## Quick Start
+Install into Meta Muse's real custom-skills directory using the `snake_case` folder name `pokemon_growth` (so `skill.yaml` is discovered cleanly):
 
 ```bash
-# 1. Inspect the verified offline species catalog
-python3 scripts/pokedex.py list-species
+# Install
+git clone https://github.com/jithujsam/pokemon-growth-muse-skill.git ~/workspace/custom-skills/pokemon_growth
 
-# 2. Initialise a new agent Pokédex (e.g., Charmander)
-python3 scripts/pokedex.py init \
-  --root pokedex \
+# Update later (your profile data lives separately, so updates never clash!)
+git -C ~/workspace/custom-skills/pokemon_growth pull
+```
+
+- **Skill repo path:** `~/workspace/custom-skills/pokemon_growth/`
+- **User state path (separate):** `~/workspace/pokemon-growth/pokedex/<agent-id>/`
+- **Dependencies:** None (Python 3 standard library only — zero `pip install` needed).
+
+## Quick Start (Absolute Paths — works from any working directory)
+
+```bash
+DEX="python3 $HOME/workspace/custom-skills/pokemon_growth/scripts/pokedex.py"
+
+# 1. Inspect the offline species catalog (or fetch ANY Pokémon from PokéAPI!)
+$DEX list-species
+python3 ~/workspace/custom-skills/pokemon_growth/scripts/fetch_species.py lucario \
+  --out ~/workspace/pokemon-growth/species/lucario.json
+
+# 2. Initialise a new agent Pokédex outside the skill repo
+$DEX init \
+  --root ~/workspace/pokemon-growth/pokedex \
   --agent-id ember \
   --name "Ember" \
   --species "Charmander" \
@@ -46,8 +55,8 @@ python3 scripts/pokedex.py init \
   --render
 
 # 3. Track an active milestone with explainable partial progress
-python3 scripts/pokedex.py milestone-add \
-  --profile-dir pokedex/ember \
+$DEX milestone-add \
+  --profile-dir ~/workspace/pokemon-growth/pokedex/ember \
   --id ms-lit-review \
   --name "Complete Quarterly Literature Synthesis" \
   --category "Research and discovery" \
@@ -59,21 +68,21 @@ python3 scripts/pokedex.py milestone-add \
   --progress-basis "4 of 10 sources verified."
 
 # 4. Complete a milestone with verifiable evidence (awards XP)
-python3 scripts/pokedex.py milestone-complete \
-  --profile-dir pokedex/ember \
+$DEX milestone-complete \
+  --profile-dir ~/workspace/pokemon-growth/pokedex/ember \
   --id ms-lit-review \
   --evidence "Briefing saved at briefs/q1-synthesis.md with 10 cited primary sources."
 
 # 5. Run a truthful 7-day weekly review
-python3 scripts/pokedex.py review --profile-dir pokedex/ember --markdown
+$DEX review --profile-dir ~/workspace/pokemon-growth/pokedex/ember --markdown
 
 # 6. Validate integrity & render Markdown + game-style HTML Pokédex
-python3 scripts/pokedex.py validate --profile-dir pokedex/ember
-python3 scripts/pokedex.py render --profile-dir pokedex/ember
+$DEX validate --profile-dir ~/workspace/pokemon-growth/pokedex/ember
+$DEX render --profile-dir ~/workspace/pokemon-growth/pokedex/ember
 
 # 7. Export a portable backup bundle & verify checksum
-python3 scripts/pokedex.py export --profile-dir pokedex/ember --out ember-export.json
-python3 scripts/pokedex.py verify-export --bundle ember-export.json
+$DEX export --profile-dir ~/workspace/pokemon-growth/pokedex/ember --out ~/workspace/pokemon-growth/ember-export.json
+$DEX verify-export --bundle ~/workspace/pokemon-growth/ember-export.json
 ```
 
 ### Evolution & Cosmetic Approval Flow
