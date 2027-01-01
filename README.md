@@ -53,13 +53,13 @@ assets/evolutions-forms-reference.png Special forms & shiny card reference
 assets/charmander-avatar-example.jpg User-approved real Muse avatar example
 ```
 
-## Install
+## Install (Text-Only — Do Not Keep Repo Cloned Locally)
 
-```bash
-git clone https://github.com/jithujsam/pokemon-growth-muse-skill.git ~/workspace/custom-skills/pokemon_growth
-```
+Source: `https://github.com/jithujsam/pokemon-growth-muse-skill`
 
-After setup saves your tiny profile, delete temporary CSVs, temp assets, and `.git` so the long-term install stays text-only.
+Install only the text skill files (`SKILL.md`, `skill.yaml`, `docs/`) into your Meta Muse custom skills folder (`~/workspace/custom-skills/pokemon_growth/`). Fetch `data/pokemon_master.csv` and the reference screenshots in `assets/` **temporarily** during first-time setup to build your Pokédex Space.
+
+Once your Space passes screenshot audit (0 broken images) and your tiny profile is saved (with `update_source` set to the install URL above), delete the temporary CSV, temporary reference screenshots, and any `.git` folder. Long-term keep **`SKILL.md`, `skill.yaml`, `docs/`, and your profile only**.
 
 ## Real Muse Avatar Example
 

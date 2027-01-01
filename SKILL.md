@@ -20,7 +20,7 @@ Everything adapts to any user: ask or detect **agent name, Pokémon choice, diff
   `[Species] | Lv [N] | XP [%] | Friendship [%] | Happiness [%] | [Stage] | [Profile path] | [Last check]`
   - **Why this line exists:** If the Space or profile is ever deleted, this single line lets the agent restore species, level, XP, friendship, happiness, and profile path. It also lets the agent briefly explain its purpose if usage or interference is ever questioned.
 - **Trigger-only access.** Read this skill and its profile file *only* when the scheduled trigger fires.
-- **Long-term install stays text-only.** Keep only `SKILL.md`, `skill.yaml`, `docs/`, and the tiny saved profile. After the selected Pokémon is saved, **delete any temporary CSV, temp assets, and `.git`**.
+- **Long-term install stays text-only.** Keep only `SKILL.md`, `skill.yaml`, `docs/`, and the tiny saved profile.
 
 ## Schedule & Automatic Checks (Ask Permission First)
 
@@ -35,26 +35,28 @@ Each check automatically assesses bond, interaction, genuine help, learning, and
 
 Duplicate runs of the same check are rejected (**no double XP**). Daily operations remain unaffected; daily briefings mention growth *only* if the Pokémon **leveled up**. Weekly review shares a brief summary, a one-line cosmetic offer (`"Want an avatar change?"`), and an evolution ask if eligible.
 
-## First-Time Setup (Run Once)
+## Exact First-Time Setup Order (Run Once)
 
-Check existing memory first; never ask redundant questions:
-1. **Pokémon & Avatar:** Ask which Pokémon the user likes and wants the agent to be (suggest options if undecided).
-2. **Name, Difficulty & Reset:** Confirm agent display name, difficulty (`casual`, `balanced`, or `hardcore`), weekly reset timing, and permission for the two off-peak silent checks.
-3. **Honest Initial Self-Rating:** Rate starting **Level, XP %, Friendship, and Happiness** honestly from real trained days, evidence, mistakes, trust, and work already done. **Do not start at zero** if the agent is already trained.
-4. **Data Fetch (Setup Only):** Fetch only the selected Pokémon row and official evolution family from the configured `update_source` CSV (stored **only** in profile metadata). Fallback order if unreachable: **repo search → public Pokédex API → ask the user manually**. Delete temp CSV/assets immediately after saving the profile.
-5. **Avatar Process:** Follow the normal Muse avatar process — browser research for an official neutral standing pose reference, then Muse avatar tools, then user approval.
-6. **Build the Consistent Space:** Follow `docs/SPACE-DESIGN.md` and the reference screenshots in `assets/` (`pokedex-reference.png`, `evolutions-reference.png`, `evolutions-forms-reference.png`). Bundle verified official evolution images locally inside the Space (never hotlink, never emoji placeholders) and run a **screenshot audit (0 broken images)** before finishing.
+Check existing memory first; never ask redundant questions. Follow these steps **in order**:
+
+1. **Ask setup choices:** Pokémon choice (suggest options if undecided), agent display name, difficulty (`casual`, `balanced`, or `hardcore`), weekly reset timing, and permission for the two off-peak silent checks.
+2. **Honest initial rating:** Rate starting **Level, XP %, Friendship, and Happiness** honestly from real trained days, evidence, mistakes, trust, and work already done. **Do not start at zero** if the agent is already trained.
+3. **Fetch selected Pokémon row & forms:** Fetch only the selected Pokémon row and all official evolution/special forms (fallback order if unreachable: **repo search → public PokéAPI → ask the user manually**). Follow the normal Muse avatar process for the live avatar (browser research for official neutral standing pose → Muse avatar tools → user approval).
+4. **Build Pokédex Space:** Follow `docs/SPACE-DESIGN.md` and the temporary reference screenshots (`pokedex-reference.png`, `evolutions-reference.png`, `evolutions-forms-reference.png`). Bundle verified official form images **inside the Space** (never hotlink, never emoji placeholders).
+5. **Screenshot audit:** Inspect the Space visually to verify the hero avatar and **every evolution card image render cleanly (0 broken images)**.
+6. **Save tiny profile:** Store `update_source` (captured from the install origin URL; **if unknown, ask the user where the skill came from** — never hardcode a repo name in skill instructions) and the pinned `version`.
+7. **Clean up temp files last:** Only **after** the Space passes audit and the profile is saved, delete any local CSV copy, temporary reference screenshot copies, and `.git`. Long-term keep **`SKILL.md`, `skill.yaml`, `docs/`, and profile only**.
 
 ## Safe Self-Updates
 
-Store `update_source` and the pinned `version` **only inside the internal profile metadata** (never hardcoded across skill instructions).
-
-Check for updates on **user request** or during the **weekly review**. If an update is available:
-1. Show a clear update log first: **version, what changed, what added, what removed, risks, and files changed**.
-2. Back up the current skill text and internal profile before updating.
-3. Auto-update **only text skill files** after showing the log — **never** change profile values, avatar, evolution, or schedule without explicit user approval.
-4. Verify the tracker still works afterwards; **rollback immediately** if anything breaks.
-5. Record update history internally.
+- Update checks use **only** `update_source` from the internal profile metadata.
+- Check for updates on **user request** or during the **weekly review**.
+- If an update is available:
+  1. Show a clear update log first: **version, what changed, what added, what removed, risks, and files changed**.
+  2. Back up the current skill text and internal profile before updating.
+  3. Auto-update **only text skill files** after showing the log — **never** change profile values, avatar, evolution, or schedule without explicit user approval.
+  4. Verify the tracker still works afterwards; **rollback immediately** if anything breaks.
+  5. Record update history internally.
 
 ## Details
 
