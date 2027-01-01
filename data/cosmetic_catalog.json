@@ -1,0 +1,76 @@
+{
+  "catalog_version": "1.0.0",
+  "rules": {
+    "optional_only": true,
+    "requires_user_approval": true,
+    "preserves_base_artwork": true,
+    "counts_as_capability_growth": false
+  },
+  "items": [
+    {
+      "id": "cos-official-shiny",
+      "name": "Official Shiny Palette",
+      "kind": "shiny_variant",
+      "description": "Switches the displayed official artwork layer to the species' verified official shiny colouration (Pokémon HOME reference). Standard official artwork remains available as the default.",
+      "visual_layer": "avatar_variant",
+      "requires_verified_shiny": true,
+      "min_completed_achievements": 1
+    },
+    {
+      "id": "cos-frame-field-dex",
+      "name": "Classic Pokédex Frame",
+      "kind": "background_frame",
+      "description": "Soft warm-red bezel frame around the profile card inspired by handheld Pokédex screens.",
+      "visual_layer": "frame",
+      "css_class": "frame-classic-dex"
+    },
+    {
+      "id": "cos-frame-research-holo",
+      "name": "Research Archive Holo Border",
+      "kind": "background_frame",
+      "description": "Subtle prismatic sheen around the card border to celebrate a completed research or discovery milestone.",
+      "visual_layer": "frame",
+      "css_class": "frame-holo"
+    },
+    {
+      "id": "cos-bg-sunrise-lab",
+      "name": "Sunrise Lab Backdrop",
+      "kind": "background",
+      "description": "Warm sunrise gradient backdrop behind the unmodified official Pokémon artwork.",
+      "visual_layer": "backdrop",
+      "css_class": "bg-sunrise-lab"
+    },
+    {
+      "id": "cos-bg-starlit-route",
+      "name": "Starlit Route Backdrop",
+      "kind": "background",
+      "description": "Deep twilight sky backdrop with soft pixel-style starlight behind the unmodified official artwork.",
+      "visual_layer": "backdrop",
+      "css_class": "bg-starlit-route"
+    },
+    {
+      "id": "cos-theme-winter-frost",
+      "name": "Seasonal Frost Accent Theme",
+      "kind": "seasonal_theme",
+      "description": "Optional crisp winter snow-accent theme applied purely to the surrounding UI chrome.",
+      "visual_layer": "theme",
+      "css_class": "theme-winter-frost"
+    },
+    {
+      "id": "cos-acc-explorer-scarf",
+      "name": "Explorer Scarf Badge Icon",
+      "kind": "accessory_badge",
+      "description": "Displayed alongside the avatar card as a collectible badge — does not modify or draw over the official Pokémon artwork.",
+      "visual_layer": "corner_badge",
+      "badge_label": "Explorer Scarf"
+    },
+    {
+      "id": "cos-fx-sparkle-aura",
+      "name": "Subtle Starlight Sparkle Ring",
+      "kind": "visual_effect",
+      "description": "Gentle pulsing sparkle ring rendered behind the avatar container on milestone weeks.",
+      "visual_layer": "effect",
+      "css_class": "fx-sparkle"
+    }
+  ]
+}

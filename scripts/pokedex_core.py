@@ -1,0 +1,1371 @@
+"""Zero-dependency core engine for Pokémon Growth — Universal Muse Skill.
+
+Uses only Python 3 standard library modules so any Muse user can run,
+validate, render, and export independent agent Pokédex profiles without
+installing external packages or running a database.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+SCHEMA_VERSION = "1.0.0"
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = REPO_ROOT / "data"
+SPECIES_CATALOG_PATH = DATA_DIR / "species_catalog.json"
+COSMETIC_CATALOG_PATH = DATA_DIR / "cosmetic_catalog.json"
+
+VALID_STATUSES = ("locked", "in_progress", "completed", "verified")
+VALID_CONFIDENCE = ("emerging", "established", "strong")
+VALID_APPROVAL_STATUSES = ("pending", "approved", "declined", "applied")
+
+DEFAULT_CATEGORIES = [
+    "Research and discovery",
+    "Problem solving",
+    "Execution and delivery",
+    "Learning and capability",
+    "Reliability and quality",
+    "Project completion",
+    "Collaboration and coordination",
+    "Innovation and initiative",
+]
+
+XP_TIERS = {
+    "small": 10,
+    "significant": 25,
+    "major": 50,
+    "exceptional": 100,
+}
+
+DEFAULT_LEVEL_CURVE = {
+    "base_xp_per_level": 100,
+    "increment_per_band": 50,
+    "band_size": 10,
+}
+
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+
+
+class PokedexError(ValueError):
+    """Raised when a profile operation violates schema or integrity rules."""
+
+
+def utc_today() -> str:
+    return datetime.now(timezone.utc).date().isoformat()
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def parse_iso_date(value: str) -> date:
+    try:
+        return date.fromisoformat(value[:10])
+    except Exception as exc:
+        raise PokedexError(f"Invalid ISO date: {value!r}") from exc
+
+
+def slugify(text: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9]+", "-", text.strip().lower()).strip("-")
+    if not cleaned:
+        raise PokedexError(f"Cannot derive a safe identifier from {text!r}")
+    return cleaned[:64]
+
+
+def validate_agent_id(agent_id: str) -> str:
+    if not SLUG_RE.match(agent_id):
+        raise PokedexError(
+            f"Invalid agent_id {agent_id!r}. Use lowercase letters, digits, '-' or '_' (max 64 chars)."
+        )
+    return agent_id
+
+
+def load_json(path: Path) -> dict[str, Any]:
+    with path.open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def save_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
+
+
+def load_species_catalog() -> dict[str, Any]:
+    return load_json(SPECIES_CATALOG_PATH)
+
+
+def load_cosmetic_catalog() -> dict[str, Any]:
+    return load_json(COSMETIC_CATALOG_PATH)
+
+
+def normalize_species_key(species: str) -> str:
+    return slugify(species)
+
+
+def resolve_species(species: str, custom_species: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Return verified catalog species data, user-supplied verified metadata, or an honest unverified stub."""
+    if custom_species:
+        required = ("name", "dex_number", "types", "official_artwork_url", "official_page_url", "verified_source")
+        missing = [k for k in required if not custom_species.get(k)]
+        if missing:
+            raise PokedexError(f"Custom verified species is missing required fields: {', '.join(missing)}")
+        entry = dict(custom_species)
+        entry.setdefault("slug", normalize_species_key(entry["name"]))
+        entry.setdefault("form", "Standard")
+        entry.setdefault("category", "Pokémon")
+        entry.setdefault("canonical_abilities", [])
+        entry.setdefault("evolution_family", f"{entry['slug']}-family")
+        entry.setdefault("evolution_stage", 1)
+        entry.setdefault("next_evolutions", [])
+        entry.setdefault("special_forms", [])
+        entry.setdefault("mastery_milestones", [])
+        entry.setdefault("can_evolve", bool(entry["next_evolutions"]))
+        entry.setdefault("artwork_source_name", "User-provided official reference")
+        entry.setdefault("accessed_date", utc_today())
+        entry.setdefault("accent_color", "#5B7DB1")
+        entry["chain_verified"] = True
+        return entry
+
+    catalog = load_species_catalog()
+    key = normalize_species_key(species)
+    if key in catalog["species"]:
+        entry = dict(catalog["species"][key])
+        entry["chain_verified"] = True
+        return entry
+
+    # Never invent Pokédex numbers, types, shiny colours, or evolutions for uncatalogued Pokémon.
+    display = species.strip().title()
+    return {
+        "dex_number": None,
+        "slug": key,
+        "name": display,
+        "form": "Standard",
+        "types": [],
+        "category": "Unverified species entry",
+        "canonical_abilities": [],
+        "evolution_family": None,
+        "evolution_stage": None,
+        "can_evolve": None,
+        "official_page_url": None,
+        "official_artwork_url": None,
+        "artwork_source_name": "Pending official source verification",
+        "shiny": None,
+        "verified_source": None,
+        "accessed_date": None,
+        "special_forms": [],
+        "next_evolutions": [],
+        "mastery_milestones": [],
+        "accent_color": "#5B7DB1",
+        "chain_verified": False,
+    }
+
+
+def xp_needed_for_level(level: int, curve: dict[str, int] | None = None) -> int:
+    """XP required to advance from `level` to `level + 1`."""
+    if level < 1:
+        raise PokedexError("Level must be >= 1.")
+    cfg = {**DEFAULT_LEVEL_CURVE, **(curve or {})}
+    base = int(cfg["base_xp_per_level"])
+    step = int(cfg["increment_per_band"])
+    band = max(1, int(cfg["band_size"]))
+    band_index = (level - 1) // band
+    return base + band_index * step
+
+
+def total_xp_for_level(target_level: int, curve: dict[str, int] | None = None) -> int:
+    """Cumulative XP threshold required to reach `target_level` (Level 1 = 0 XP)."""
+    if target_level < 1:
+        raise PokedexError("target_level must be >= 1.")
+    return sum(xp_needed_for_level(lvl, curve) for lvl in range(1, target_level))
+
+
+def compute_level_from_xp(total_xp: int, curve: dict[str, int] | None = None) -> dict[str, Any]:
+    """Calculate level and progress bar metrics from cumulative XP."""
+    if total_xp < 0:
+        raise PokedexError("total_xp cannot be negative.")
+    level = 1
+    remaining = total_xp
+    while True:
+        needed = xp_needed_for_level(level, curve)
+        if remaining < needed:
+            pct = round((remaining / needed) * 100, 1) if needed > 0 else 0.0
+            return {
+                "level": level,
+                "total_xp": total_xp,
+                "xp_into_level": remaining,
+                "xp_for_next_level": needed,
+                "xp_remaining_to_next": needed - remaining,
+                "next_level_progress_percent": pct,
+            }
+        remaining -= needed
+        level += 1
+
+
+def _evidence_fingerprint(title: str, evidence: str) -> str:
+    norm = f"{title.strip().lower()}|{re.sub(r'\s+', ' ', evidence.strip().lower())}"
+    return hashlib.sha256(norm.encode("utf-8")).hexdigest()[:16]
+
+
+def _agent_paths(agent_dir: Path) -> dict[str, Path]:
+    return {
+        "profile": agent_dir / "profile.json",
+        "achievements": agent_dir / "achievements.json",
+        "weekly_reviews": agent_dir / "weekly-reviews.json",
+        "weekly_log_md": agent_dir / "weekly-log.md",
+        "pokedex_md": agent_dir / "pokedex.md",
+        "pokedex_html": agent_dir / "pokedex.html",
+    }
+
+
+def load_agent(agent_dir: Path) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    paths = _agent_paths(agent_dir)
+    if not paths["profile"].exists():
+        raise PokedexError(f"No profile.json found at {paths['profile']}")
+    profile = load_json(paths["profile"])
+    achievements = load_json(paths["achievements"]) if paths["achievements"].exists() else {"schema_version": SCHEMA_VERSION, "agent_id": profile["agent"]["id"], "categories": list(DEFAULT_CATEGORIES), "items": []}
+    weekly_reviews = load_json(paths["weekly_reviews"]) if paths["weekly_reviews"].exists() else {"schema_version": SCHEMA_VERSION, "agent_id": profile["agent"]["id"], "reviews": []}
+    return profile, achievements, weekly_reviews
+
+
+def save_agent(
+    agent_dir: Path,
+    profile: dict[str, Any],
+    achievements: dict[str, Any],
+    weekly_reviews: dict[str, Any],
+    *,
+    updated_date: str | None = None,
+) -> None:
+    profile["meta"]["last_updated"] = updated_date or utc_today()
+    paths = _agent_paths(agent_dir)
+    save_json(paths["profile"], profile)
+    save_json(paths["achievements"], achievements)
+    save_json(paths["weekly_reviews"], weekly_reviews)
+
+
+def sync_progression(profile: dict[str, Any], achievements: dict[str, Any]) -> dict[str, Any]:
+    """Recompute total XP and level strictly from baseline + verified/completed evidence-backed achievements."""
+    earned_xp = 0
+    for item in achievements.get("items", []):
+        if item.get("status") in ("completed", "verified"):
+            reward = int(item.get("xp_reward", 0))
+            if reward < 0:
+                raise PokedexError(f"Negative XP reward is not allowed on {item.get('id')}.")
+            earned_xp += reward
+
+    baseline_xp = int(profile["progression"].get("starting_baseline_xp", 0))
+    total_xp = baseline_xp + earned_xp
+    curve = profile["progression"].get("level_curve", DEFAULT_LEVEL_CURVE)
+    level_info = compute_level_from_xp(total_xp, curve)
+    profile["progression"]["earned_xp"] = earned_xp
+    profile["progression"]["total_xp"] = total_xp
+    profile["progression"]["level"] = level_info["level"]
+    profile["progression"]["xp_into_level"] = level_info["xp_into_level"]
+    profile["progression"]["xp_for_next_level"] = level_info["xp_for_next_level"]
+    profile["progression"]["xp_remaining_to_next"] = level_info["xp_remaining_to_next"]
+    profile["progression"]["next_level_progress_percent"] = level_info["next_level_progress_percent"]
+    return level_info
+
+
+def _build_evolution_block(species_info: dict[str, Any], starting_stage_note: str | None = None) -> dict[str, Any]:
+    family_id = species_info.get("evolution_family")
+    catalog = load_species_catalog()
+    family_meta = catalog["families"].get(family_id) if family_id else None
+    chain_stages = family_meta["stages"] if family_meta else [[species_info["slug"]]]
+
+    history = [
+        {
+            "event": "initialized",
+            "date": utc_today(),
+            "species": species_info["name"],
+            "slug": species_info["slug"],
+            "dex_number": species_info.get("dex_number"),
+            "form": species_info.get("form", "Standard"),
+            "note": starting_stage_note or f"Started Pokédex journey as {species_info['name']}.",
+        }
+    ]
+    return {
+        "chain_verified": bool(species_info.get("chain_verified", False)),
+        "family_id": family_id,
+        "family_label": family_meta["label"] if family_meta else f"{species_info['name']} (unverified chain)",
+        "chain_stages": chain_stages,
+        "current_stage": species_info.get("evolution_stage"),
+        "can_evolve": species_info.get("can_evolve"),
+        "next_evolutions": species_info.get("next_evolutions", []),
+        "special_forms": species_info.get("special_forms", []),
+        "mastery_milestones": species_info.get("mastery_milestones", []),
+        "verified_source": species_info.get("verified_source"),
+        "accessed_date": species_info.get("accessed_date"),
+        "history": history,
+        "pending_evolution_approval": None,
+    }
+
+
+def init_profile(
+    root_dir: Path,
+    agent_id: str,
+    agent_name: str,
+    species: str,
+    *,
+    role: str = "General AI Agent",
+    starting_level: int = 1,
+    review_day: str = "Sunday",
+    form: str | None = None,
+    created_date: str | None = None,
+    custom_species: dict[str, Any] | None = None,
+    level_curve: dict[str, int] | None = None,
+    overwrite: bool = False,
+) -> Path:
+    """Create a brand-new, isolated Pokédex profile directory for an agent."""
+    safe_id = validate_agent_id(agent_id)
+    if starting_level < 1:
+        raise PokedexError("starting_level must be >= 1.")
+
+    agent_dir = root_dir / safe_id
+    if (agent_dir / "profile.json").exists() and not overwrite:
+        raise PokedexError(f"Profile for agent {safe_id!r} already exists at {agent_dir}. Refusing to overwrite.")
+
+    today = created_date or utc_today()
+    species_info = resolve_species(species, custom_species=custom_species)
+    selected_form = form or species_info.get("form") or "Standard"
+    curve = {**DEFAULT_LEVEL_CURVE, **(level_curve or {})}
+    baseline_xp = total_xp_for_level(starting_level, curve)
+
+    evolved_note = None
+    if species_info.get("evolution_stage") and species_info["evolution_stage"] > 1:
+        evolved_note = (
+            f"Started as an already-evolved Pokémon ({species_info['name']}, stage "
+            f"{species_info['evolution_stage']}); canonical family retained without forcing a previous-stage reset."
+        )
+    elif species_info.get("can_evolve") is False:
+        evolved_note = (
+            f"Started as {species_info['name']}, which does not evolve further. "
+            "Mastery milestones are used instead of invented evolutions."
+        )
+
+    profile: dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION,
+        "meta": {
+            "created_at": today,
+            "last_updated": today,
+            "review_day": review_day,
+            "review_cadence_days": 7,
+            "disclaimer": (
+                "Fan-made Pokémon-inspired growth profile. Not affiliated with or endorsed by "
+                "Nintendo, Game Freak, Creatures Inc., or The Pokémon Company."
+            ),
+        },
+        "agent": {
+            "id": safe_id,
+            "name": agent_name.strip(),
+            "role": role.strip(),
+        },
+        "avatar": {
+            "species": species_info["name"],
+            "slug": species_info["slug"],
+            "dex_number": species_info.get("dex_number"),
+            "form": selected_form,
+            "types": species_info.get("types", []),
+            "category": species_info.get("category"),
+            "canonical_abilities": species_info.get("canonical_abilities", []),
+            "accent_color": species_info.get("accent_color", "#5B7DB1"),
+            "official_page_url": species_info.get("official_page_url"),
+            "official_artwork_url": species_info.get("official_artwork_url"),
+            "artwork_source_name": species_info.get("artwork_source_name"),
+            "accessed_date": species_info.get("accessed_date") or today,
+            "shiny_reference": species_info.get("shiny"),
+            "integrity_policy": "preserve-official-base-design",
+            "bundled_copyrighted_assets": False,
+        },
+        "progression": {
+            "starting_level": starting_level,
+            "starting_baseline_xp": baseline_xp,
+            "earned_xp": 0,
+            "total_xp": baseline_xp,
+            "level": starting_level,
+            "level_curve": curve,
+            "xp_into_level": 0,
+            "xp_for_next_level": xp_needed_for_level(starting_level, curve),
+            "xp_remaining_to_next": xp_needed_for_level(starting_level, curve),
+            "next_level_progress_percent": 0.0,
+            "xp_tiers": dict(XP_TIERS),
+        },
+        "evolution": _build_evolution_block(species_info, starting_stage_note=evolved_note),
+        "abilities": [],
+        "badges": [],
+        "cosmetics": {
+            "active": {
+                "variant": "standard",
+                "frame": None,
+                "backdrop": None,
+                "theme": None,
+                "accessory_badges": [],
+                "effect": None,
+            },
+            "unlocked": [],
+            "pending_suggestions": [],
+            "history": [],
+        },
+        "learning_and_trust_log": [],
+    }
+    profile["evolution"]["history"][0]["date"] = today
+
+    achievements: dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION,
+        "agent_id": safe_id,
+        "categories": list(DEFAULT_CATEGORIES),
+        "items": [],
+    }
+
+    weekly_reviews: dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION,
+        "agent_id": safe_id,
+        "reviews": [],
+    }
+
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=today)
+    return agent_dir
+
+
+def add_milestone(
+    agent_dir: Path,
+    *,
+    milestone_id: str,
+    name: str,
+    category: str,
+    description: str,
+    completion_criteria: str,
+    xp_reward: int | str = "significant",
+    status: str = "in_progress",
+    criteria_checklist: list[dict[str, Any]] | None = None,
+    progress_percent: float | None = None,
+    progress_basis: str | None = None,
+    evidence: str | None = None,
+    date_started: str | None = None,
+    date_completed: str | None = None,
+    unlocks: dict[str, Any] | None = None,
+    dedup_key: str | None = None,
+) -> dict[str, Any]:
+    """Add a milestone or achievement with anti-XP-farming and evidence guards."""
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+
+    if status not in VALID_STATUSES:
+        raise PokedexError(f"Invalid status {status!r}. Choose one of: {', '.join(VALID_STATUSES)}")
+
+    if isinstance(xp_reward, str):
+        tier = xp_reward.strip().lower()
+        if tier not in XP_TIERS:
+            raise PokedexError(f"Unknown XP tier {xp_reward!r}. Use {', '.join(XP_TIERS)} or a positive integer.")
+        reward_int = XP_TIERS[tier]
+        reward_tier = tier
+    else:
+        reward_int = int(xp_reward)
+        reward_tier = next((k for k, v in XP_TIERS.items() if v == reward_int), "custom")
+
+    if reward_int <= 0:
+        raise PokedexError("XP reward must be a positive integer. Zero or negative XP rewards are forbidden.")
+
+    # Duplicate ID guard
+    if any(item["id"] == milestone_id for item in achievements["items"]):
+        raise PokedexError(f"Duplicate milestone ID: {milestone_id!r}")
+
+    # Anti-XP-farming: dedup_key guard
+    computed_dedup = dedup_key or (
+        _evidence_fingerprint(name, evidence) if evidence else None
+    )
+    if computed_dedup:
+        for existing in achievements["items"]:
+            if existing.get("dedup_key") == computed_dedup:
+                raise PokedexError(
+                    f"Duplicate accomplishment detected (dedup_key={computed_dedup!r} matches {existing['id']!r}). "
+                    "Do not split or duplicate one accomplishment to farm XP."
+                )
+
+    # Evidence-first guard
+    ev_clean = (evidence or "").strip()
+    if status in ("completed", "verified") and not ev_clean:
+        raise PokedexError(
+            f"Cannot record {milestone_id!r} as {status!r} without evidence. Provide verifiable evidence first."
+        )
+
+    # Truthful progress bar guard
+    checklist = criteria_checklist or []
+    if status in ("completed", "verified"):
+        pct: float | None = 100.0
+        basis = progress_basis or "All completion criteria verified with evidence."
+    elif checklist:
+        done = sum(1 for c in checklist if c.get("done"))
+        total = len(checklist)
+        pct = round((done / total) * 100.0, 1) if total > 0 else None
+        basis = progress_basis or f"{done} of {total} criteria completed."
+    elif progress_percent is not None:
+        if not (0 <= float(progress_percent) <= 100):
+            raise PokedexError("progress_percent must be between 0 and 100.")
+        if not progress_basis:
+            raise PokedexError(
+                "progress_basis is required when setting a numeric progress_percent without a criteria_checklist. "
+                "Never assign arbitrary percentages."
+            )
+        pct = round(float(progress_percent), 1)
+        basis = progress_basis
+    else:
+        pct = None
+        basis = progress_basis or "Unmeasured checklist milestone."
+
+    started = date_started or utc_today()
+    completed = date_completed or (utc_today() if status in ("completed", "verified") else None)
+
+    record: dict[str, Any] = {
+        "id": milestone_id,
+        "name": name.strip(),
+        "category": category.strip(),
+        "description": description.strip(),
+        "completion_criteria": completion_criteria.strip(),
+        "status": status,
+        "progress_percent": pct,
+        "progress_basis": basis,
+        "criteria_checklist": checklist,
+        "evidence": ev_clean or None,
+        "dedup_key": computed_dedup,
+        "date_started": started,
+        "date_completed": completed,
+        "xp_reward": reward_int,
+        "xp_tier": reward_tier,
+        "unlocks": unlocks or {},
+    }
+
+    if category.strip() not in achievements["categories"]:
+        achievements["categories"].append(category.strip())
+
+    achievements["items"].append(record)
+    sync_progression(profile, achievements)
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=completed or started)
+    return record
+
+
+def update_milestone_progress(
+    agent_dir: Path,
+    milestone_id: str,
+    *,
+    criteria_checklist: list[dict[str, Any]] | None = None,
+    progress_percent: float | None = None,
+    progress_basis: str | None = None,
+    evidence: str | None = None,
+    updated_date: str | None = None,
+) -> dict[str, Any]:
+    """Update partial progress on an active milestone without awarding XP prematurely."""
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    target = next((i for i in achievements["items"] if i["id"] == milestone_id), None)
+    if not target:
+        raise PokedexError(f"Milestone {milestone_id!r} not found.")
+    if target["status"] in ("completed", "verified"):
+        raise PokedexError(f"Milestone {milestone_id!r} is already {target['status']!r}.")
+
+    if criteria_checklist is not None:
+        target["criteria_checklist"] = criteria_checklist
+        done = sum(1 for c in criteria_checklist if c.get("done"))
+        total = len(criteria_checklist)
+        target["progress_percent"] = round((done / total) * 100.0, 1) if total > 0 else None
+        target["progress_basis"] = progress_basis or f"{done} of {total} criteria completed."
+    elif progress_percent is not None:
+        if not (0 <= float(progress_percent) <= 100):
+            raise PokedexError("progress_percent must be between 0 and 100.")
+        if not progress_basis:
+            raise PokedexError("progress_basis is required for explainable numeric progress.")
+        target["progress_percent"] = round(float(progress_percent), 1)
+        target["progress_basis"] = progress_basis
+
+    if evidence:
+        target["evidence"] = evidence.strip()
+    target["status"] = "in_progress"
+    target["last_progress_date"] = updated_date or utc_today()
+
+    # Do NOT award XP until completed/verified.
+    sync_progression(profile, achievements)
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=updated_date or utc_today())
+    return target
+
+
+def complete_milestone(
+    agent_dir: Path,
+    milestone_id: str,
+    *,
+    evidence: str,
+    verified: bool = True,
+    date_completed: str | None = None,
+) -> dict[str, Any]:
+    """Complete/verify a milestone, require evidence, award XP, and apply declared ability/badge unlocks."""
+    ev_clean = (evidence or "").strip()
+    if not ev_clean:
+        raise PokedexError("Cannot complete a milestone without verifiable evidence.")
+
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    target = next((i for i in achievements["items"] if i["id"] == milestone_id), None)
+    if not target:
+        raise PokedexError(f"Milestone {milestone_id!r} not found.")
+    if target["status"] in ("completed", "verified"):
+        raise PokedexError(f"Milestone {milestone_id!r} is already completed/verified. Cannot award XP twice.")
+
+    dedup = target.get("dedup_key") or _evidence_fingerprint(target["name"], ev_clean)
+    for other in achievements["items"]:
+        if other["id"] != milestone_id and other.get("dedup_key") == dedup:
+            raise PokedexError(
+                f"Evidence fingerprint matches existing achievement {other['id']!r}. Refusing duplicate XP."
+            )
+
+    prev_level = profile["progression"]["level"]
+    done_date = date_completed or utc_today()
+    target["status"] = "verified" if verified else "completed"
+    target["evidence"] = ev_clean
+    target["dedup_key"] = dedup
+    target["progress_percent"] = 100.0
+    target["progress_basis"] = "All completion criteria verified with evidence."
+    if target.get("criteria_checklist"):
+        for c in target["criteria_checklist"]:
+            c["done"] = True
+    target["date_completed"] = done_date
+
+    # Apply non-evolution unlocks (abilities, badges). Evolution & cosmetics ALWAYS require approval!
+    unlocks = target.get("unlocks") or {}
+    if unlocks.get("badge"):
+        badge = dict(unlocks["badge"])
+        badge.setdefault("date_earned", done_date)
+        badge.setdefault("source_milestone_id", milestone_id)
+        if not any(b.get("name") == badge.get("name") for b in profile["badges"]):
+            profile["badges"].append(badge)
+
+    if unlocks.get("ability"):
+        ab = unlocks["ability"]
+        record_ability_on_profile(
+            profile,
+            name=ab["name"],
+            meaning=ab["meaning"],
+            evidence=ev_clean,
+            confidence=ab.get("confidence", "emerging"),
+            date_unlocked=done_date,
+        )
+
+    level_info = sync_progression(profile, achievements)
+    evo_status = check_evolution_eligibility(profile, achievements)
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=done_date)
+
+    return {
+        "milestone": target,
+        "xp_awarded": target["xp_reward"],
+        "previous_level": prev_level,
+        "new_level": level_info["level"],
+        "level_info": level_info,
+        "evolution_status": evo_status,
+    }
+
+
+def record_ability_on_profile(
+    profile: dict[str, Any],
+    *,
+    name: str,
+    meaning: str,
+    evidence: str,
+    confidence: str = "emerging",
+    date_unlocked: str | None = None,
+) -> dict[str, Any]:
+    if confidence not in VALID_CONFIDENCE:
+        raise PokedexError(f"Invalid confidence {confidence!r}. Choose one of: {', '.join(VALID_CONFIDENCE)}")
+    if not evidence.strip():
+        raise PokedexError("Abilities require concrete evidence of demonstration.")
+
+    today = date_unlocked or utc_today()
+    for existing in profile["abilities"]:
+        if existing["name"].lower() == name.strip().lower():
+            existing["confidence"] = confidence
+            if evidence.strip() not in existing["evidence"]:
+                existing["evidence"].append(evidence.strip())
+            existing["last_updated"] = today
+            return existing
+
+    entry = {
+        "name": name.strip(),
+        "meaning": meaning.strip(),
+        "evidence": [evidence.strip()],
+        "date_unlocked": today,
+        "last_updated": today,
+        "confidence": confidence,
+    }
+    profile["abilities"].append(entry)
+    return entry
+
+
+def add_ability(
+    agent_dir: Path,
+    *,
+    name: str,
+    meaning: str,
+    evidence: str,
+    confidence: str = "emerging",
+    date_unlocked: str | None = None,
+) -> dict[str, Any]:
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    entry = record_ability_on_profile(
+        profile,
+        name=name,
+        meaning=meaning,
+        evidence=evidence,
+        confidence=confidence,
+        date_unlocked=date_unlocked,
+    )
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=date_unlocked or utc_today())
+    return entry
+
+
+def record_learning_or_trust_note(
+    agent_dir: Path,
+    *,
+    note_type: str,
+    summary: str,
+    corrective_action: str,
+    date_recorded: str | None = None,
+) -> dict[str, Any]:
+    """Record reliability lessons or trust issues without ever deducting XP."""
+    if note_type not in ("learning_opportunity", "trust_issue"):
+        raise PokedexError("note_type must be 'learning_opportunity' or 'trust_issue'.")
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    entry = {
+        "type": note_type,
+        "date": date_recorded or utc_today(),
+        "summary": summary.strip(),
+        "corrective_action": corrective_action.strip(),
+        "xp_deducted": 0,
+    }
+    profile.setdefault("learning_and_trust_log", []).append(entry)
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=entry["date"])
+    return entry
+
+
+def check_evolution_eligibility(profile: dict[str, Any], achievements: dict[str, Any]) -> dict[str, Any]:
+    """Check whether the agent qualifies for a canonical evolution without ever auto-evolving."""
+    evo = profile["evolution"]
+    if not evo.get("chain_verified"):
+        return {
+            "eligible": False,
+            "reason": "Evolution chain is not verified yet. Verify against an official Pokédex source before evolving.",
+            "can_evolve": evo.get("can_evolve"),
+            "options": [],
+            "requires_user_approval": True,
+        }
+
+    if evo.get("can_evolve") is False or not evo.get("next_evolutions"):
+        return {
+            "eligible": False,
+            "reason": f"{profile['avatar']['species']} cannot evolve further. Pursue mastery milestones instead.",
+            "can_evolve": False,
+            "options": [],
+            "mastery_milestones": evo.get("mastery_milestones", []),
+            "requires_user_approval": False,
+        }
+
+    level = profile["progression"]["level"]
+    completed = [i for i in achievements.get("items", []) if i.get("status") in ("completed", "verified")]
+    completed_count = len(completed)
+    distinct_categories = {i.get("category") for i in completed if i.get("category")}
+
+    eligible_options = []
+    blockers = []
+    for option in evo["next_evolutions"]:
+        min_level = int(option.get("min_level", 1))
+        min_ach = int(option.get("min_completed_achievements", 0))
+        missing = []
+        if level < min_level:
+            missing.append(f"Reach Level {min_level} (currently Level {level})")
+        if completed_count < min_ach:
+            missing.append(f"Complete {min_ach} verified achievements (currently {completed_count})")
+        # Charmander line quality check: at least 1 achievement when evolving
+        if completed_count == 0 and min_ach == 0:
+            missing.append("Complete at least 1 verified meaningful milestone")
+
+        if not missing:
+            eligible_options.append(option)
+        else:
+            blockers.append({"to": option["to_name"], "missing": missing})
+
+    return {
+        "eligible": bool(eligible_options),
+        "can_evolve": True,
+        "options": eligible_options,
+        "is_branching": len(evo["next_evolutions"]) > 1,
+        "blockers": blockers,
+        "completed_achievements": completed_count,
+        "distinct_categories": sorted(distinct_categories),
+        "requires_user_approval": True,
+    }
+
+
+def queue_evolution_approval(agent_dir: Path, *, suggested_date: str | None = None) -> dict[str, Any]:
+    """Queue a pending evolution approval request (never evolves automatically)."""
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    status = check_evolution_eligibility(profile, achievements)
+    if not status["eligible"]:
+        raise PokedexError(f"Agent is not eligible to evolve yet: {status.get('reason') or status.get('blockers')}")
+
+    today = suggested_date or utc_today()
+    request = {
+        "type": "evolution",
+        "status": "pending",
+        "from_species": profile["avatar"]["species"],
+        "from_slug": profile["avatar"]["slug"],
+        "options": [{"to": o["to"], "to_name": o["to_name"], "canonical_condition": o["canonical_condition"]} for o in status["options"]],
+        "is_branching": status["is_branching"],
+        "requested_at": today,
+        "approved_by": None,
+        "approved_at": None,
+        "selected_target": None,
+    }
+    profile["evolution"]["pending_evolution_approval"] = request
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=today)
+    return request
+
+
+def approve_evolution(
+    agent_dir: Path,
+    *,
+    target_slug: str,
+    approved_by: str,
+    note: str = "",
+    approved_date: str | None = None,
+) -> dict[str, Any]:
+    """Execute a canonical evolution strictly after explicit user approval."""
+    if not approved_by.strip():
+        raise PokedexError("Explicit approver name/confirmation (approved_by) is required to evolve.")
+
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    status = check_evolution_eligibility(profile, achievements)
+    if not status["eligible"]:
+        raise PokedexError("Cannot approve evolution: eligibility conditions are not met.")
+
+    allowed_targets = {o["to"]: o for o in status["options"]}
+    norm_target = normalize_species_key(target_slug)
+    if norm_target not in allowed_targets:
+        raise PokedexError(
+            f"Target {target_slug!r} is not a valid canonical evolution for {profile['avatar']['species']}. "
+            f"Allowed: {', '.join(allowed_targets)}"
+        )
+
+    new_species = resolve_species(norm_target)
+    today = approved_date or utc_today()
+    old_name = profile["avatar"]["species"]
+    old_slug = profile["avatar"]["slug"]
+    old_shiny = bool(profile["cosmetics"]["active"].get("variant") == "shiny")
+
+    # Update immutable base avatar to the evolved official species (preserving shiny status if approved previously).
+    profile["avatar"].update(
+        {
+            "species": new_species["name"],
+            "slug": new_species["slug"],
+            "dex_number": new_species.get("dex_number"),
+            "form": new_species.get("form", "Standard"),
+            "types": new_species.get("types", []),
+            "category": new_species.get("category"),
+            "canonical_abilities": new_species.get("canonical_abilities", []),
+            "accent_color": new_species.get("accent_color", profile["avatar"]["accent_color"]),
+            "official_page_url": new_species.get("official_page_url"),
+            "official_artwork_url": new_species.get("official_artwork_url"),
+            "artwork_source_name": new_species.get("artwork_source_name"),
+            "accessed_date": new_species.get("accessed_date") or today,
+            "shiny_reference": new_species.get("shiny"),
+        }
+    )
+
+    profile["evolution"]["current_stage"] = new_species.get("evolution_stage")
+    profile["evolution"]["can_evolve"] = new_species.get("can_evolve")
+    profile["evolution"]["next_evolutions"] = new_species.get("next_evolutions", [])
+    profile["evolution"]["special_forms"] = new_species.get("special_forms", [])
+    profile["evolution"]["mastery_milestones"] = new_species.get("mastery_milestones", [])
+    profile["evolution"]["pending_evolution_approval"] = None
+    profile["evolution"]["history"].append(
+        {
+            "event": "evolved",
+            "date": today,
+            "from_species": old_name,
+            "from_slug": old_slug,
+            "species": new_species["name"],
+            "slug": new_species["slug"],
+            "dex_number": new_species.get("dex_number"),
+            "canonical_condition": allowed_targets[norm_target]["canonical_condition"],
+            "approved_by": approved_by.strip(),
+            "shiny_retained": old_shiny,
+            "note": note.strip() or f"Evolved from {old_name} into {new_species['name']} with user approval.",
+        }
+    )
+
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=today)
+    return profile["evolution"]["history"][-1]
+
+
+def suggest_cosmetic_makeover(
+    profile: dict[str, Any],
+    achievements: dict[str, Any],
+    *,
+    prefer_id: str | None = None,
+    suggested_date: str | None = None,
+    reason: str | None = None,
+) -> dict[str, Any] | None:
+    """Propose one optional cosmetic makeover without applying it automatically."""
+    catalog = load_cosmetic_catalog()
+    today = suggested_date or utc_today()
+
+    already_unlocked = {c["id"] for c in profile["cosmetics"].get("unlocked", [])}
+    declined_ids = {
+        h["id"] for h in profile["cosmetics"].get("history", []) if h.get("action") == "declined"
+    }
+    pending_ids = {p["id"] for p in profile["cosmetics"].get("pending_suggestions", [])}
+    completed_count = sum(1 for i in achievements.get("items", []) if i.get("status") in ("completed", "verified"))
+    shiny_ref = profile["avatar"].get("shiny_reference") or {}
+
+    def eligible(item: dict[str, Any]) -> bool:
+        if item["id"] in already_unlocked or item["id"] in pending_ids or item["id"] in declined_ids:
+            return False
+        if item.get("min_completed_achievements", 0) > completed_count:
+            return False
+        if item.get("requires_verified_shiny") and not (shiny_ref.get("is_official_shiny") and shiny_ref.get("official_reference_url")):
+            return False
+        return True
+
+    chosen = None
+    if prefer_id:
+        match = next((i for i in catalog["items"] if i["id"] == prefer_id), None)
+        if not match:
+            raise PokedexError(f"Unknown cosmetic item ID: {prefer_id!r}")
+        if match.get("requires_verified_shiny") and not (shiny_ref.get("is_official_shiny") and shiny_ref.get("official_reference_url")):
+            raise PokedexError("Cannot suggest a shiny variant without a verified official shiny reference.")
+        chosen = match
+    else:
+        for item in catalog["items"]:
+            if eligible(item):
+                chosen = item
+                break
+
+    if not chosen:
+        return None
+
+    suggestion: dict[str, Any] = {
+        "id": chosen["id"],
+        "name": chosen["name"],
+        "kind": chosen["kind"],
+        "description": chosen["description"],
+        "visual_layer": chosen["visual_layer"],
+        "css_class": chosen.get("css_class"),
+        "badge_label": chosen.get("badge_label"),
+        "preserves_base_artwork": True,
+        "counts_as_capability_growth": False,
+        "requires_user_approval": True,
+        "status": "pending",
+        "suggested_at": today,
+        "reason": reason or "Optional weekly makeover idea celebrating your agent's progress.",
+    }
+
+    if chosen["kind"] == "shiny_variant":
+        suggestion["shiny_details"] = {
+            "species": profile["avatar"]["species"],
+            "description": shiny_ref.get("description"),
+            "official_reference_url": shiny_ref.get("official_reference_url"),
+            "reference_source_name": shiny_ref.get("reference_source_name"),
+            "is_official_shiny": True,
+            "default_artwork_preserved": profile["avatar"].get("official_artwork_url"),
+        }
+
+    return suggestion
+
+
+def queue_cosmetic_suggestion(
+    agent_dir: Path,
+    *,
+    prefer_id: str | None = None,
+    suggested_date: str | None = None,
+    reason: str | None = None,
+) -> dict[str, Any] | None:
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    suggestion = suggest_cosmetic_makeover(
+        profile,
+        achievements,
+        prefer_id=prefer_id,
+        suggested_date=suggested_date,
+        reason=reason,
+    )
+    if not suggestion:
+        return None
+    if not any(p["id"] == suggestion["id"] for p in profile["cosmetics"]["pending_suggestions"]):
+        profile["cosmetics"]["pending_suggestions"].append(suggestion)
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=suggested_date or utc_today())
+    return suggestion
+
+
+def decide_cosmetic(
+    agent_dir: Path,
+    cosmetic_id: str,
+    *,
+    decision: str,
+    decided_by: str,
+    decided_date: str | None = None,
+) -> dict[str, Any]:
+    """Approve or decline a pending cosmetic suggestion. Standard official avatar always stays default."""
+    if decision not in ("approved", "declined"):
+        raise PokedexError("decision must be 'approved' or 'declined'.")
+    if not decided_by.strip():
+        raise PokedexError("decided_by is required.")
+
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    pending = profile["cosmetics"]["pending_suggestions"]
+    match = next((p for p in pending if p["id"] == cosmetic_id), None)
+    if not match:
+        raise PokedexError(f"No pending cosmetic suggestion with id={cosmetic_id!r}.")
+
+    today = decided_date or utc_today()
+    profile["cosmetics"]["pending_suggestions"] = [p for p in pending if p["id"] != cosmetic_id]
+
+    if decision == "approved":
+        match["status"] = "applied"
+        match["approved_by"] = decided_by.strip()
+        match["approved_at"] = today
+        profile["cosmetics"]["unlocked"].append(match)
+        active = profile["cosmetics"]["active"]
+        layer = match.get("visual_layer")
+        if layer == "avatar_variant" and match.get("kind") == "shiny_variant":
+            if not (match.get("shiny_details", {}).get("is_official_shiny")):
+                raise PokedexError("Refusing to apply unverified shiny variant.")
+            active["variant"] = "shiny"
+        elif layer == "frame":
+            active["frame"] = match["css_class"]
+        elif layer == "backdrop":
+            active["backdrop"] = match["css_class"]
+        elif layer == "theme":
+            active["theme"] = match["css_class"]
+        elif layer == "effect":
+            active["effect"] = match["css_class"]
+        elif layer == "corner_badge":
+            label = match.get("badge_label") or match["name"]
+            if label not in active["accessory_badges"]:
+                active["accessory_badges"].append(label)
+        profile["cosmetics"]["history"].append(
+            {"id": cosmetic_id, "name": match["name"], "action": "approved", "by": decided_by.strip(), "date": today}
+        )
+    else:
+        profile["cosmetics"]["history"].append(
+            {"id": cosmetic_id, "name": match["name"], "action": "declined", "by": decided_by.strip(), "date": today}
+        )
+
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=today)
+    return match
+
+
+def run_weekly_review(
+    agent_dir: Path,
+    *,
+    review_date: str | None = None,
+    prefer_cosmetic_id: str | None = None,
+    persist: bool = True,
+) -> dict[str, Any]:
+    """Review the previous 7 days strictly from verified records without manufacturing growth."""
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    end_d = parse_iso_date(review_date or utc_today())
+    start_d = end_d - timedelta(days=6)
+    window_start = start_d.isoformat()
+    window_end = end_d.isoformat()
+
+    completed_this_week = []
+    progressed_this_week = []
+    for item in achievements["items"]:
+        done_date = item.get("date_completed")
+        if item.get("status") in ("completed", "verified") and done_date:
+            d = parse_iso_date(done_date)
+            if start_d <= d <= end_d:
+                completed_this_week.append(item)
+        elif item.get("status") == "in_progress":
+            prog_date = item.get("last_progress_date") or item.get("date_started")
+            if prog_date:
+                d = parse_iso_date(prog_date)
+                if start_d <= d <= end_d and (item.get("progress_percent") or 0) > 0:
+                    progressed_this_week.append(item)
+
+    xp_earned_week = sum(int(i.get("xp_reward", 0)) for i in completed_this_week)
+
+    # Calculate level before this week using XP earned strictly inside the review window
+    curve = profile["progression"].get("level_curve", DEFAULT_LEVEL_CURVE)
+    current_total_xp = profile["progression"]["total_xp"]
+    prev_total_xp = max(profile["progression"].get("starting_baseline_xp", 0), current_total_xp - xp_earned_week)
+    prev_level = compute_level_from_xp(prev_total_xp, curve)["level"]
+    curr_level = profile["progression"]["level"]
+
+    new_abilities = [
+        ab for ab in profile.get("abilities", [])
+        if ab.get("date_unlocked") and start_d <= parse_iso_date(ab["date_unlocked"]) <= end_d
+    ]
+    new_badges = [
+        b for b in profile.get("badges", [])
+        if b.get("date_earned") and start_d <= parse_iso_date(b["date_earned"]) <= end_d
+    ]
+
+    evo_status = check_evolution_eligibility(profile, achievements)
+    makeover = suggest_cosmetic_makeover(
+        profile,
+        achievements,
+        prefer_id=prefer_cosmetic_id,
+        suggested_date=window_end,
+        reason=(
+            f"Celebrating verified growth during {window_start} – {window_end}."
+            if completed_this_week
+            else "Optional visual refresh — strictly cosmetic and requires approval."
+        ),
+    )
+
+    active_next = [i for i in achievements["items"] if i.get("status") == "in_progress"]
+    next_milestone = None
+    if active_next:
+        active_next.sort(key=lambda x: -(x.get("progress_percent") or 0))
+        top = active_next[0]
+        next_milestone = f"{top['name']} ({top.get('progress_percent') if top.get('progress_percent') is not None else 'checklist'}% — {top.get('progress_basis')})"
+    elif evo_status.get("can_evolve") and evo_status.get("blockers"):
+        first_blocker = evo_status["blockers"][0]
+        next_milestone = f"Work toward evolving into {first_blocker['to']}: {'; '.join(first_blocker['missing'])}"
+    elif evo_status.get("mastery_milestones"):
+        next_milestone = evo_status["mastery_milestones"][0]
+    else:
+        next_milestone = "Define one meaningful, evidence-backed milestone for the coming week."
+
+    meaningful_growth = bool(completed_this_week or progressed_this_week or new_abilities)
+    summary_message = (
+        f"Verified {len(completed_this_week)} completed milestone(s) (+{xp_earned_week} XP)."
+        if completed_this_week
+        else (
+            f"No milestone completed this week, though {len(progressed_this_week)} active milestone(s) advanced."
+            if progressed_this_week
+            else "No milestone completed this week. Current progress is unchanged."
+        )
+    )
+
+    review = {
+        "review_date": window_end,
+        "window_start": window_start,
+        "window_end": window_end,
+        "meaningful_growth": meaningful_growth,
+        "summary_message": summary_message,
+        "agent_name": profile["agent"]["name"],
+        "species": profile["avatar"]["species"],
+        "form": profile["avatar"].get("form", "Standard"),
+        "level_before": prev_level,
+        "level_after": curr_level,
+        "xp_earned": xp_earned_week,
+        "total_xp": current_total_xp,
+        "completed_milestones": [
+            {"id": i["id"], "name": i["name"], "xp_reward": i["xp_reward"], "evidence": i["evidence"]}
+            for i in completed_this_week
+        ],
+        "progressed_milestones": [
+            {
+                "id": i["id"],
+                "name": i["name"],
+                "progress_percent": i.get("progress_percent"),
+                "progress_basis": i.get("progress_basis"),
+            }
+            for i in progressed_this_week
+        ],
+        "new_abilities": [a["name"] for a in new_abilities],
+        "new_badges": [b["name"] for b in new_badges],
+        "evolution_check": evo_status,
+        "makeover_suggestion": makeover,
+        "next_milestone": next_milestone,
+    }
+
+    if persist:
+        # Replace if same review_date already exists to keep history clean & idempotent.
+        weekly_reviews["reviews"] = [r for r in weekly_reviews["reviews"] if r.get("review_date") != window_end]
+        weekly_reviews["reviews"].append(review)
+        weekly_reviews["reviews"].sort(key=lambda r: r.get("review_date", ""))
+        if evo_status["eligible"]:
+            profile["evolution"]["pending_evolution_approval"] = {
+                "type": "evolution",
+                "status": "pending",
+                "from_species": profile["avatar"]["species"],
+                "from_slug": profile["avatar"]["slug"],
+                "options": [
+                    {"to": o["to"], "to_name": o["to_name"], "canonical_condition": o["canonical_condition"]}
+                    for o in evo_status["options"]
+                ],
+                "is_branching": evo_status["is_branching"],
+                "requested_at": window_end,
+            }
+        save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=window_end)
+
+    return review
+
+
+def validate_profile(agent_dir: Path) -> list[str]:
+    """Validate schema, XP integrity, evidence rules, evolution canon, and artwork integrity.
+
+    Returns a list of error strings (empty list means valid).
+    """
+    errors: list[str] = []
+    paths = _agent_paths(agent_dir)
+    if not paths["profile"].exists():
+        return [f"Missing profile.json in {agent_dir}"]
+
+    try:
+        profile, achievements, weekly_reviews = load_agent(agent_dir)
+    except Exception as exc:
+        return [f"JSON parse/load error: {exc}"]
+
+    if profile.get("schema_version") != SCHEMA_VERSION:
+        errors.append(f"Unsupported schema_version: {profile.get('schema_version')!r}")
+
+    agent = profile.get("agent", {})
+    if not agent.get("id") or not SLUG_RE.match(str(agent.get("id", ""))):
+        errors.append(f"Invalid agent.id: {agent.get('id')!r}")
+    if not agent.get("name"):
+        errors.append("Missing agent.name")
+
+    avatar = profile.get("avatar", {})
+    if not avatar.get("species"):
+        errors.append("Missing avatar.species")
+    if avatar.get("bundled_copyrighted_assets") is True:
+        errors.append("Copyright integrity violation: bundled_copyrighted_assets must not be true without permission.")
+    if avatar.get("official_artwork_url") and not str(avatar["official_artwork_url"]).startswith("https://"):
+        errors.append("avatar.official_artwork_url must use https://")
+
+    # Verify evolution consistency with catalog when verified
+    evo = profile.get("evolution", {})
+    catalog = load_species_catalog()["species"]
+    slug = avatar.get("slug")
+    if evo.get("chain_verified") and slug in catalog:
+        cat_entry = catalog[slug]
+        if evo.get("can_evolve") != cat_entry.get("can_evolve"):
+            errors.append(
+                f"Evolution mismatch for {slug}: can_evolve={evo.get('can_evolve')!r} "
+                f"does not match canonical catalog ({cat_entry.get('can_evolve')!r})."
+            )
+        if cat_entry.get("can_evolve") is False and evo.get("next_evolutions"):
+            errors.append(f"Invented evolution detected: {slug} cannot evolve further canonically.")
+
+    # Verify achievement integrity & anti-farming guards
+    seen_ids: set[str] = set()
+    seen_dedup: set[str] = set()
+    computed_earned_xp = 0
+    for item in achievements.get("items", []):
+        mid = item.get("id")
+        if not mid:
+            errors.append("Achievement missing id.")
+            continue
+        if mid in seen_ids:
+            errors.append(f"Duplicate achievement id: {mid!r}")
+        seen_ids.add(mid)
+
+        dk = item.get("dedup_key")
+        if dk:
+            if dk in seen_dedup:
+                errors.append(f"Duplicate dedup_key detected: {dk!r} on {mid!r}")
+            seen_dedup.add(dk)
+
+        status = item.get("status")
+        if status not in VALID_STATUSES:
+            errors.append(f"Invalid status {status!r} on {mid!r}")
+
+        xp = item.get("xp_reward", 0)
+        if not isinstance(xp, int) or xp <= 0:
+            errors.append(f"xp_reward on {mid!r} must be a positive integer (got {xp!r}).")
+
+        if status in ("completed", "verified"):
+            if not (item.get("evidence") or "").strip():
+                errors.append(f"Completed/verified achievement {mid!r} is missing evidence.")
+            computed_earned_xp += max(0, int(xp)) if isinstance(xp, int) else 0
+        elif item.get("progress_percent") is not None:
+            pct = item["progress_percent"]
+            if not (0 <= pct <= 100):
+                errors.append(f"progress_percent out of range [0, 100] on {mid!r}: {pct}")
+            if not item.get("criteria_checklist") and not item.get("progress_basis"):
+                errors.append(f"Unexplained progress_percent on {mid!r}: provide criteria_checklist or progress_basis.")
+
+    # Verify XP & level math consistency
+    prog = profile.get("progression", {})
+    baseline = int(prog.get("starting_baseline_xp", 0))
+    expected_total = baseline + computed_earned_xp
+    if int(prog.get("total_xp", -1)) != expected_total:
+        errors.append(
+            f"XP integrity mismatch: profile total_xp={prog.get('total_xp')} "
+            f"but baseline({baseline}) + earned({computed_earned_xp}) = {expected_total}."
+        )
+    level_calc = compute_level_from_xp(expected_total, prog.get("level_curve"))
+    if int(prog.get("level", -1)) != level_calc["level"]:
+        errors.append(
+            f"Level mismatch: profile level={prog.get('level')} but XP {expected_total} computes to level {level_calc['level']}."
+        )
+
+    # Verify abilities have evidence
+    for ab in profile.get("abilities", []):
+        if ab.get("confidence") not in VALID_CONFIDENCE:
+            errors.append(f"Invalid ability confidence {ab.get('confidence')!r} on {ab.get('name')!r}")
+        if not ab.get("evidence"):
+            errors.append(f"Ability {ab.get('name')!r} is missing demonstration evidence.")
+
+    # Verify shiny cosmetic integrity
+    active_cos = profile.get("cosmetics", {}).get("active", {})
+    if active_cos.get("variant") == "shiny":
+        sref = avatar.get("shiny_reference") or {}
+        if not sref.get("is_official_shiny") or not sref.get("official_reference_url"):
+            errors.append("Active shiny variant lacks a verified official shiny reference.")
+
+    # Verify agent_id isolation across files
+    aid = agent.get("id")
+    if achievements.get("agent_id") != aid:
+        errors.append(f"achievements.json agent_id mismatch ({achievements.get('agent_id')!r} != {aid!r})")
+    if weekly_reviews.get("agent_id") != aid:
+        errors.append(f"weekly-reviews.json agent_id mismatch ({weekly_reviews.get('agent_id')!r} != {aid!r})")
+
+    return errors
+
+
+def export_profile(agent_dir: Path, output_path: Path) -> dict[str, Any]:
+    """Export an agent's complete portable Pokédex bundle with SHA-256 integrity manifest."""
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    validation_errors = validate_profile(agent_dir)
+    if validation_errors:
+        raise PokedexError("Refusing to export invalid profile:\n- " + "\n- ".join(validation_errors))
+
+    payload_data = {
+        "profile": profile,
+        "achievements": achievements,
+        "weekly_reviews": weekly_reviews,
+    }
+    canonical_bytes = json.dumps(payload_data, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    checksum = hashlib.sha256(canonical_bytes).hexdigest()
+
+    bundle = {
+        "export_format": "pokemon-growth-portable-bundle",
+        "schema_version": SCHEMA_VERSION,
+        "exported_at": utc_now_iso(),
+        "agent_id": profile["agent"]["id"],
+        "species": profile["avatar"]["species"],
+        "manifest": {
+            "sha256": checksum,
+            "achievement_count": len(achievements.get("items", [])),
+            "weekly_review_count": len(weekly_reviews.get("reviews", [])),
+            "includes_private_logs": False,
+            "includes_copyrighted_assets": False,
+        },
+        "data": payload_data,
+    }
+    save_json(output_path, bundle)
+    return bundle
+
+
+def verify_export_bundle(bundle_path: Path) -> bool:
+    """Verify SHA-256 integrity checksum of an exported Pokédex bundle."""
+    bundle = load_json(bundle_path)
+    if bundle.get("export_format") != "pokemon-growth-portable-bundle":
+        raise PokedexError("Not a valid pokemon-growth portable bundle.")
+    canonical_bytes = json.dumps(bundle["data"], sort_keys=True, ensure_ascii=False).encode("utf-8")
+    actual = hashlib.sha256(canonical_bytes).hexdigest()
+    expected = bundle.get("manifest", {}).get("sha256")
+    return actual == expected

@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "agent_id": "your-agent-id",
+  "categories": [
+    "Research and discovery",
+    "Problem solving",
+    "Execution and delivery",
+    "Learning and capability",
+    "Reliability and quality",
+    "Project completion",
+    "Collaboration and coordination",
+    "Innovation and initiative"
+  ],
+  "items": [
+    {
+      "id": "ach-example-001",
+      "name": "Example Milestone Title",
+      "category": "Project completion",
+      "description": "Replace with a concrete description of the meaningful outcome.",
+      "completion_criteria": "Clear, verifiable criteria defining when this milestone is complete.",
+      "status": "in_progress",
+      "progress_percent": 50.0,
+      "progress_basis": "1 of 2 checklist items completed.",
+      "criteria_checklist": [
+        {"label": "Draft verified plan", "done": true},
+        {"label": "Deliver final output and verify result", "done": false}
+      ],
+      "evidence": null,
+      "dedup_key": null,
+      "date_started": "YYYY-MM-DD",
+      "date_completed": null,
+      "xp_reward": 50,
+      "xp_tier": "major",
+      "unlocks": {
+        "badge": {
+          "name": "Optional Badge Name",
+          "description": "Awarded when the milestone is verified."
+        }
+      }
+    }
+  ]
+}

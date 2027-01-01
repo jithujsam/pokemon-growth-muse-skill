@@ -1,0 +1,30 @@
+{
+  "dex_number": 0,
+  "slug": "example-species",
+  "name": "Example Species",
+  "form": "Standard",
+  "types": ["Normal"],
+  "category": "Example Pokémon",
+  "canonical_abilities": [],
+  "evolution_family": "example-family",
+  "evolution_stage": 1,
+  "can_evolve": false,
+  "official_page_url": "https://www.pokemon.com/us/pokedex/EXAMPLE",
+  "official_artwork_url": "https://www.pokemon.com/static-assets/content-assets/cms2/img/pokedex/full/000.png",
+  "artwork_source_name": "Official Pokémon Pokédex (pokemon.com)",
+  "shiny": {
+    "description": "Verify official shiny colours before enabling shiny suggestions.",
+    "official_reference_url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/shiny/0.png",
+    "reference_source_name": "Pokémon HOME shiny render via PokéAPI/sprites",
+    "is_official_shiny": true,
+    "info_url": "https://bulbapedia.bulbagarden.net/wiki/Shiny_Pok%C3%A9mon"
+  },
+  "verified_source": "https://bulbapedia.bulbagarden.net/wiki/EXAMPLE_(Pok%C3%A9mon)",
+  "accessed_date": "YYYY-MM-DD",
+  "special_forms": [],
+  "next_evolutions": [],
+  "mastery_milestones": [
+    "Optional mastery milestones for single-stage or final-stage Pokémon."
+  ],
+  "accent_color": "#5B7DB1"
+}
