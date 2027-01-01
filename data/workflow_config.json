@@ -6,6 +6,49 @@
     "allow_agent_suggestions": true,
     "suggestion_rule": "If the user is undecided, offer 3–5 diverse official Pokémon options matching their vibe or goals (including a mix of classic multi-stage, branching, and single-stage Pokémon) without assuming from the agent's name.",
     "browser_lookup_required": true,
+    "reference_gathering": {
+      "required_before_avatar_create": true,
+      "sources": [
+        "Google Images search for official species design (e.g., \"<Species> official artwork pokemon.com\" or \"<Species> official <style> reference\")",
+        "https://www.pokemon.com/us/pokedex/",
+        "https://bulbapedia.bulbagarden.net/"
+      ],
+      "min_official_references": 2,
+      "design_match_checklist": [
+        "Exact official species proportions (head-to-body ratio, leg length, ear shape/angle)",
+        "Exact official base colours and markings (e.g., never darken, wash out, or invent new fur/scale shades)",
+        "Exact official face, eyes, nose, mouth, and signature features (tail shape/tip, neck ruff/collar, flame, cheek pouches)",
+        "Calm, neutral, standing, camera-facing pose (not mid-move or mid-attack)",
+        "Reject off-model, uncanny, overly fuzzy/plush, or distorted AI generations"
+      ]
+    },
+    "avatar_art_styles": [
+      {
+        "id": "official_2d",
+        "label": "Official 2D Pokédex Artwork",
+        "description": "Clean classic official artwork matching pokemon.com Pokédex entries."
+      },
+      {
+        "id": "anime",
+        "label": "Official Anime Style",
+        "description": "Cel-shaded look inspired by official Pokémon anime frames — requires official anime reference images first."
+      },
+      {
+        "id": "pixel_gameboy",
+        "label": "Pixel / Retro Game Style",
+        "description": "Crisp pixel-art look inspired by classic handheld/Game Boy Pokémon games — verified against official sprites."
+      },
+      {
+        "id": "game_3d",
+        "label": "3D Game / Pokémon HOME Style",
+        "description": "Smooth neutral 3D character render matching official Pokémon HOME / mainline 3D games."
+      },
+      {
+        "id": "realistic_film",
+        "label": "Realistic Film Style",
+        "description": "Grounded photorealistic texture style inspired by Detective Pikachu — must still preserve exact official species anatomy and proportions."
+      }
+    ],
     "preferred_sources": [
       "https://www.pokemon.com/us/pokedex/",
       "https://bulbapedia.bulbagarden.net/",

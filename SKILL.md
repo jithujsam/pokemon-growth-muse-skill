@@ -36,16 +36,18 @@ When installed in **Meta Muse**, run a short interactive interview (also availab
    - `casual` — **Basic milestones**: steady, approachable progression, lower evolution thresholds, frequent optional look refreshes.
    - `balanced` *(default)* — **Meaningful milestones**: verified accomplishments drive XP and evolution.
    - `hardcore` — **Big milestones only**: only `major` (50 XP+) and `exceptional` (100 XP+) milestones award XP or count toward evolution.
-5. **Live Muse avatar (exact tool flow — never fake completion):**
-   - Use Meta Muse's browser to check official references and confirm a **calm, neutral, standing, camera-facing pose** (record via `browser-verify` ONLY after the browser check actually happens).
-   - Call `avatar.create` for a new/replacement avatar, or `avatar.edit` to restyle an existing one. Preserve the official species design; reject mid-move/action frames.
+5. **Live Muse avatar (reference-first tool flow — never generate from memory):**
+   - **First, open the Meta Muse browser** and search **Google Images** (e.g., `"<Species> official artwork pokemon.com"`, or `"<Species> official <style> reference"`) plus `pokemon.com` / Bulbapedia to collect **2–3 official reference images** of the chosen Pokémon in a **calm, neutral, standing, camera-facing pose**.
+   - Run `browser-verify` ONLY after that browser check actually happens.
+   - Supported official art styles (always verify enough official online references exist first): `official_2d` (Pokédex artwork), `anime` (official anime cel-shaded), `pixel_gameboy` (classic retro sprite), `game_3d` (Pokémon HOME / mainline 3D), and `realistic_film` (grounded realistic texture like *Detective Pikachu*).
+   - Call `avatar.create` for a new/replacement avatar, or `avatar.edit` to restyle an existing one, using those official reference images to lock down exact proportions, face, ears, markings, and base colours. Reject off-model, darkened, overly fuzzy/plush, or mid-move/action outputs.
    - **Show the candidate(s) and let the user choose.** Only call `avatar.set` **after** the user picks one.
    - Never claim the avatar is updated before `avatar.set` succeeds. An official artwork URL in `profile.json` is **not** the live Muse avatar. After `avatar.set` succeeds, run:
      ```bash
      python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py avatar-confirm \
        --profile-dir ~/workspace/pokemon-growth/pokedex/<agent-id> --source avatar.set
      ```
-   - **Evolution and approved cosmetics repeat this exact loop:** generate/edit → user approval → `avatar.set` → `avatar-confirm` → update profile & Space.
+   - **Evolution and approved cosmetics/styles repeat this exact loop:** gather official references → generate/edit → verify official match → user approval → `avatar.set` → `avatar-confirm` → update profile & Space.
 6. **Any official Pokémon (PokéAPI generator):** If the chosen species is not in `data/species_catalog.json`, run:
    ```bash
    python3 ~/workspace/custom-skills/pokemon_growth/scripts/fetch_species.py "<species>" \

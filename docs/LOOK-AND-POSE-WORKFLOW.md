@@ -2,9 +2,17 @@
 
 Pokémon Growth treats visual quality and realism as a dedicated workflow category — especially so **single-stage (non-evolving)** and **final-stage** Pokémon stay fresh, rewarding, and authentic over time without ever inventing fake evolutions.
 
-## 1. Browser Image Lookup & Neutral Pose Rubric
+## 1. Browser Reference Gathering & Neutral Pose Rubric
 
-When the user picks a Pokémon (or accepts one of the agent's suggestions), the Meta Muse agent **must use its browser** to verify official references and pick a **calm, neutral, standing portrait looking at the camera**.
+**Never generate a Pokémon avatar from memory alone.** When the user picks a Pokémon (or accepts one of the agent's suggestions), the Meta Muse agent **must use its browser first** — including **Google Images** (`"<Species> official artwork"`, `"<Species> pokemon.com"`, or `"<Species> official <style>"`) plus official Pokédex / Bulbapedia pages — to gather **at least 2–3 official reference images** before calling `avatar.create` or `avatar.edit`.
+
+### Official Design Match Checklist (Inspect Every Generated Candidate!)
+Before showing candidates to the user, verify each one against the official reference images:
+- **Proportions & silhouette:** Head-to-body ratio, leg length, ear shape/angle, and overall build match official canon.
+- **Colours & markings:** Exact official base palette and markings (e.g., never darken, wash out, or invent new fur/scale shades).
+- **Face & signature features:** Eyes, muzzle/nose, mouth, neck ruff/collar, tail shape/tip, flame, or cheek pouches match canon.
+- **Pose:** Calm, neutral, standing or resting posture looking toward the camera.
+- **No off-model distortions:** Reject uncanny, overly fuzzy/plush, toy-like, or mutated AI outputs.
 
 ### Accept
 - Calm standing or resting neutral posture
@@ -17,6 +25,16 @@ When the user picks a Pokémon (or accepts one of the agent's suggestions), the 
 - Jumping, dodging, tumbling, or extreme mid-air action frames
 - Heavy motion blur, extreme perspective distortion, or cropped limbs
 - Fan-made redesigns, invented anatomy, or custom fan-recoloured shiny images (`other/official-artwork/shiny/`)
+
+### Supported Official Art Styles
+When choosing the initial avatar or future card/anime-inspired looks, **confirm enough official online reference images exist first**:
+| Style ID | Look | Reference Requirement |
+| --- | --- | --- |
+| `official_2d` | Classic official 2D Pokédex art | Official `pokemon.com` / Bulbapedia artwork |
+| `anime` | Official Pokémon anime cel-shaded look | Official anime reference stills |
+| `pixel_gameboy` | Retro pixelated handheld / Game Boy look | Official game sprites |
+| `game_3d` | Smooth 3D game / Pokémon HOME look | Official Pokémon HOME / mainline 3D renders |
+| `realistic_film` | Grounded realistic texture (like *Detective Pikachu*) | Official film/realistic references while strictly keeping official species anatomy & colours |
 
 ### User-Supplied Pose Examples
 When a user shares example images showing the calm, subtle mood or angle they prefer:
