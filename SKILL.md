@@ -48,16 +48,17 @@ Check existing memory first; never ask redundant questions. Follow these steps *
 6. **Save tiny profile:** Store `update_source` (captured from the install origin URL; **if unknown, ask the user where the skill came from** — never hardcode a repo name in skill instructions) and the pinned `version`.
 7. **Clean up temp files last:** Only **after** the Space passes audit and the profile is saved, delete any local CSV copy, temporary reference screenshot copies, and `.git`. Long-term keep **`SKILL.md`, `skill.yaml`, `docs/`, and profile only**.
 
-## Safe Self-Updates
+## Safe Self-Updates (Scheduled Update-Check Role)
 
-- Update checks use **only** `update_source` from the internal profile metadata.
-- Check for updates on **user request** or during the **weekly review**.
-- If an update is available:
-  1. Show a clear update log first: **version, what changed, what added, what removed, risks, and files changed**.
+- Add an explicit **update-check role** to the scheduled task (run once a week during the weekly check, or on either of the twice-a-week checks, plus on user request).
+- Check the latest commit/version at `update_source` (GitHub host link: `https://github.com/jithujsam/pokemon-growth-muse-skill`).
+- If a newer version exists:
+  1. Show a clear **update log** first: **version/commit, what changed, what added, what removed, risks, and files changed**.
   2. Back up the current skill text and internal profile before updating.
-  3. Auto-update **only text skill files** after showing the log — **never** change profile values, avatar, evolution, or schedule without explicit user approval.
-  4. Verify the tracker still works afterwards; **rollback immediately** if anything breaks.
-  5. Record update history internally.
+  3. **Text skill files:** Auto-update only the text skill files (`SKILL.md`, `skill.yaml`, `docs/`) after showing the update log, verify the tracker still works afterwards, and **rollback immediately** if anything breaks.
+  4. **Space design changes:** If there are any changes to the **Space** (`docs/SPACE-DESIGN.md` or UI layout), tell the user clearly: *"There is an update in the Pokédex Space design — do you want to update it?"*
+  5. **Never** change profile values, avatar, evolution, schedule, or Space layout without explicit user approval.
+  6. Record update history internally.
 
 ## Details
 
