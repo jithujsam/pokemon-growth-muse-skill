@@ -14,6 +14,18 @@
         "https://bulbapedia.bulbagarden.net/"
       ],
       "min_official_references": 2,
+      "baseline_lock": {
+        "required": true,
+        "anchor_sources": [
+          "Official pokemon.com Pokédex artwork and description",
+          "Bulbapedia official design/biology & generation colour notes",
+          "Official Pokémon HOME 3D neutral render",
+          "Official classic handheld / Game Boy pixel sprites (for pixel reference and silhouette clarity)"
+        ],
+        "normal_base_palette_strict": true,
+        "candidate_batch_rule": "Anchor all 4 candidates to the exact same verified species baseline. Vary only one controlled dimension (e.g., minor framing/expression refinement, OR 4 distinct chosen art styles) — never generate 4 random designs with drifting fur/scale colours.",
+        "reject_off_palette_before_showing": true
+      },
       "design_match_checklist": [
         "Exact official species proportions (head-to-body ratio, leg length, ear shape/angle)",
         "Exact official base colours and markings (e.g., never darken, wash out, or invent new fur/scale shades)",

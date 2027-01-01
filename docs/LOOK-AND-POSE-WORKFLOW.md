@@ -13,6 +13,15 @@ Before showing candidates to the user, verify each one against the official refe
 - **Face & signature features:** Eyes, muzzle/nose, mouth, neck ruff/collar, tail shape/tip, flame, or cheek pouches match canon.
 - **Pose:** Calm, neutral, standing or resting posture looking toward the camera.
 - **No off-model distortions:** Reject uncanny, overly fuzzy/plush, toy-like, or mutated AI outputs.
+- **No off-palette base colours:** For a **normal (non-shiny)** base Pokémon, reject any candidate whose base colours drift from canon (e.g., dark chocolate brown Eevee). Never show factually wrong colourations to the user.
+
+### Baseline Lock (Reducing Randomness Across 4 Candidates)
+Before generating candidates, write down one concise **verified appearance baseline** using official sources (`pokemon.com`, Bulbapedia biology/design notes, Pokémon HOME neutral 3D render, and classic official Game Boy/handheld pixel sprites):
+- Exact base colours & markings for the chosen generation/form
+- Exact silhouette, head-to-body ratio, ears, tail, and signature features
+- Pose: calm, neutral, standing, looking at the camera
+
+Then generate all 4 candidates anchored to **that exact same baseline**, changing only **one small controlled thing** at a time (either minor framing/lighting refinements OR 4 clearly labelled art styles). Do **not** let the generator invent 4 completely different designs.
 
 ### Accept
 - Calm standing or resting neutral posture

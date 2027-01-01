@@ -36,12 +36,14 @@ When installed in **Meta Muse**, run a short interactive interview (also availab
    - `casual` — **Basic milestones**: steady, approachable progression, lower evolution thresholds, frequent optional look refreshes.
    - `balanced` *(default)* — **Meaningful milestones**: verified accomplishments drive XP and evolution.
    - `hardcore` — **Big milestones only**: only `major` (50 XP+) and `exceptional` (100 XP+) milestones award XP or count toward evolution.
-5. **Live Muse avatar (reference-first tool flow — never generate from memory):**
-   - **First, open the Meta Muse browser** and search **Google Images** (e.g., `"<Species> official artwork pokemon.com"`, or `"<Species> official <style> reference"`) plus `pokemon.com` / Bulbapedia to collect **2–3 official reference images** of the chosen Pokémon in a **calm, neutral, standing, camera-facing pose**.
+5. **Live Muse avatar (reference-first + baseline-locked tool flow):**
+   - **First, open the Meta Muse browser** and search **Google Images** (`"<Species> official artwork pokemon.com"`, `"<Species> official <style> reference"`) plus `pokemon.com`, Bulbapedia design/biology notes, Pokémon HOME 3D renders, and classic official Game Boy/handheld pixel sprites to gather **2–3+ official reference images** of the chosen Pokémon in a **calm, neutral, standing, camera-facing pose**.
+   - **Lock one verified visual baseline** (exact normal base colours, markings, silhouette, proportions, ears, tail, signature features) before generating.
    - Run `browser-verify` ONLY after that browser check actually happens.
-   - Supported official art styles (always verify enough official online references exist first): `official_2d` (Pokédex artwork), `anime` (official anime cel-shaded), `pixel_gameboy` (classic retro sprite), `game_3d` (Pokémon HOME / mainline 3D), and `realistic_film` (grounded realistic texture like *Detective Pikachu*).
-   - Call `avatar.create` for a new/replacement avatar, or `avatar.edit` to restyle an existing one, using those official reference images to lock down exact proportions, face, ears, markings, and base colours. Reject off-model, darkened, overly fuzzy/plush, or mid-move/action outputs.
-   - **Show the candidate(s) and let the user choose.** Only call `avatar.set` **after** the user picks one.
+   - Supported official art styles (always verify enough official online references exist first): `official_2d` (Pokédex artwork), `anime` (official anime cel-shaded), `pixel_gameboy` (classic retro Game Boy/handheld sprite), `game_3d` (Pokémon HOME / mainline 3D), and `realistic_film` (grounded realistic texture like *Detective Pikachu*).
+   - Call `avatar.create` for a new/replacement avatar, or `avatar.edit` to restyle an existing one, anchoring **all 4 candidates to the same verified baseline** with only small, controlled variations (or 4 chosen styles) to reduce randomness.
+   - **Filter out wrong colours/designs before showing the user:** For normal (non-shiny) base Pokémon, never show darkened, washed-out, or off-palette candidates (e.g., dark brown Eevee), nor off-model/plush/action shots.
+   - **Show the valid candidate(s) and let the user choose.** Only call `avatar.set` **after** the user picks one.
    - Never claim the avatar is updated before `avatar.set` succeeds. An official artwork URL in `profile.json` is **not** the live Muse avatar. After `avatar.set` succeeds, run:
      ```bash
      python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py avatar-confirm \
