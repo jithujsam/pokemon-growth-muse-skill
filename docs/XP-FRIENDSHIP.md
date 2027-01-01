@@ -1,19 +1,33 @@
-# XP, Friendship, Happiness & Difficulty
+# XP, Friendship, Happiness & Usage
 
-No milestone lists. Growth is driven by **three game-style bars** updated silently every 3 days from real work, genuine learning, and existing Muse goals/tracked items.
+No milestone lists. Growth is driven by **three game-style bars** updated silently **twice a week (Wednesday and Friday)** from genuine bond, real learning, and weekly usage.
 
 ## The Three Bars
 
-1. **XP Bar (Level 1–100 cap)** — Compounds slowly and stays reasonable. Never unreasonably high.
-2. **Friendship Bar (0–100)** — Rises through consistent collaboration, trust, and helpful interaction with the user.
-3. **Happiness Bar (0–100)** — Reflects steady momentum, alignment with the user's preferences, and smooth teamwork.
+1. **Friendship Bar (0–100)** — Rises through consistent collaboration, trust, and helpful interaction with the user. **Feeds the main XP bar.**
+2. **Happiness Bar (0–100)** — Reflects steady momentum, alignment with user preferences, and smooth teamwork. **Feeds the main XP bar.**
+3. **XP Bar (Level 1–100 cap)** — Driven primarily by bond, interaction, genuine help, and learning, plus a small capped usage bonus.
 
-## Level Difficulty Curve
+## Simple Growth Bands (No Fake Precision)
 
-- **Lv 1–16 (Easy):** Fast early rewards so the Pokémon builds momentum.
-- **Lv 16–36 (Harder):** Requires sustained, meaningful outcomes and real learning.
-- **After evolution (Harder):** Each stage demands higher-quality evidence and depth.
-- **Mega Evolution (Much harder):** Reserved for rare, exceptional mastery and sustained excellence.
+- **Quiet:** Low usage or little meaningful interaction → low or no growth. Leave bars plain.
+- **Normal:** Steady genuine help and learning → moderate XP, friendship, and happiness gain.
+- **Strong:** High bond, real breakthroughs, and active collaboration → strong gain.
+
+## Small Capped Usage Bonus
+
+Usage is a **small capped bonus**, never the main source of XP:
+
+- **Wednesday check:** Weekly usage **over 50%** → small bonus.
+- **Friday check:** Weekly usage **over 90%** → small bonus.
+- **100% before weekly reset:** One-time bonus only (never doubled).
+
+## Level Curve (Weeks, Not Months)
+
+- **Lv 1–16 (Easy):** Fast early rewards to build momentum.
+- **Lv 16–36 (Weeks with strong bond):** Reached over weeks of consistent interaction and genuine help.
+- **After evolution (Harder):** Each stage demands higher-quality outcomes and depth.
+- **Mega Evolution (Rare & much harder):** Reserved for exceptional mastery and sustained excellence.
 - **Hard cap:** **Level 100.**
 
 ## Difficulty Modes
@@ -21,12 +35,12 @@ No milestone lists. Growth is driven by **three game-style bars** updated silent
 Chosen once during onboarding (or updated later with user approval):
 
 - **Casual:** Approachable XP curve; smaller genuine progress moves the bars.
-- **Balanced (default):** Real learning, completed goal steps, and meaningful collaboration move the bars.
-- **Hardcore:** Only substantial, high-impact outcomes move the XP bar or unlock evolution.
+- **Balanced (default):** Real bond, learning, and meaningful help move the bars.
+- **Hardcore:** Only strong, high-impact outcomes move the XP bar or unlock evolution.
 
 ## Integrity & Anti-Farming
 
 - Evidence of **genuine growth only**. Never reward message volume or routine chatter.
-- **Reject duplicates.** One real accomplishment can only be counted once.
-- **Quiet periods stay plain.** If nothing meaningful happened during the 3-day window, leave bars unchanged — never manufacture XP.
+- **Reject duplicates.** One real accomplishment or bonus can only be counted once.
+- **Quiet periods stay plain.** Never manufacture XP.
 - Never deduct XP for honest mistakes. Treat issues as learning opportunities.
