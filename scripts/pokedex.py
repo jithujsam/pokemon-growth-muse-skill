@@ -17,6 +17,7 @@ from pokedex_core import (
     add_milestone,
     approve_evolution,
     build_space_manifest,
+    change_species,
     check_evolution_eligibility,
     complete_milestone,
     compute_look_inventory,
@@ -31,6 +32,7 @@ from pokedex_core import (
     queue_evolution_approval,
     record_browser_verification,
     record_learning_or_trust_note,
+    record_schedule_decision,
     record_space_sync,
     run_weekly_review,
     set_difficulty_mode,
@@ -67,17 +69,33 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--review-day", default="Sunday", help="Weekly review day (default: Sunday)")
     p_init.add_argument("--form", default=None, help="Optional official form label")
     p_init.add_argument("--difficulty", default="balanced", choices=["casual", "balanced", "hardcore"], help="Evolution & XP difficulty mode")
+    p_init.add_argument("--art-style", default="official_2d", choices=["official_2d", "anime", "pixel_gameboy", "game_3d", "realistic_film"], help="Preferred avatar art style")
     p_init.add_argument("--focus", action="append", default=None, help="Personalised milestone focus area (repeatable)")
     p_init.add_argument("--pose-example", action="append", default=None, help="User-supplied neutral pose example reference (repeatable)")
     p_init.add_argument("--card-style", default=None, help="Optional preferred card-inspired frame ID")
     p_init.add_argument("--species-json", type=Path, default=None, help="Path to custom verified species JSON")
     p_init.add_argument("--render", action="store_true", help="Also generate Markdown and HTML views")
 
-    # difficulty-set / look-inventory / space-manifest
+    # difficulty-set / species-change / schedule-record / look-inventory / space-manifest
     p_df = sub.add_parser("difficulty-set", help="Change difficulty mode (requires explicit user approval)")
     p_df.add_argument("--profile-dir", type=Path, required=True)
     p_df.add_argument("--mode", required=True, choices=["casual", "balanced", "hardcore"])
     p_df.add_argument("--approved-by", required=True)
+
+    p_sc = sub.add_parser("species-change", help="Change Pokémon species while preserving ALL milestones, XP, and level")
+    p_sc.add_argument("--profile-dir", type=Path, required=True)
+    p_sc.add_argument("--species", required=True, help="New official Pokémon species name or slug")
+    p_sc.add_argument("--approved-by", required=True)
+    p_sc.add_argument("--form", default=None)
+    p_sc.add_argument("--species-json", type=Path, default=None)
+    p_sc.add_argument("--date", default=None)
+
+    p_sr = sub.add_parser("schedule-record", help="Record whether user accepted or declined weekly cron scheduling")
+    p_sr.add_argument("--profile-dir", type=Path, required=True)
+    p_sr.add_argument("--decision", required=True, choices=["accepted", "declined"])
+    p_sr.add_argument("--timezone", default=None)
+    p_sr.add_argument("--cron", default=None)
+    p_sr.add_argument("--date", default=None)
 
     p_lk = sub.add_parser("look-inventory", help="Show available forms, neutral portraits, card frames, and looks")
     p_lk.add_argument("--profile-dir", type=Path, required=True)
@@ -94,6 +112,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_av = sub.add_parser("avatar-confirm", help="Mark live Muse avatar as set ONLY after avatar.set succeeds")
     p_av.add_argument("--profile-dir", type=Path, required=True)
     p_av.add_argument("--source", default="avatar.set")
+    p_av.add_argument("--style", default=None, choices=["official_2d", "anime", "pixel_gameboy", "game_3d", "realistic_film"])
+    p_av.add_argument("--ref-url", action="append", default=None, help="Official reference URL consulted (repeatable)")
     p_av.add_argument("--date", default=None)
 
     p_bv = sub.add_parser("browser-verify", help="Mark browser/pose verification true ONLY after an actual browser check")
@@ -238,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
                 review_day=args.review_day,
                 form=args.form,
                 difficulty_mode=args.difficulty,
+                art_style=args.art_style,
                 focus_areas=args.focus,
                 pose_examples=args.pose_example,
                 preferred_card_style=args.card_style,
@@ -248,6 +269,28 @@ def main(argv: list[str] | None = None) -> int:
             _print_json({"created": str(out_dir)})
         elif cmd == "difficulty-set":
             _print_json(set_difficulty_mode(args.profile_dir, args.mode, approved_by=args.approved_by))
+        elif cmd == "species-change":
+            custom = json.loads(args.species_json.read_text(encoding="utf-8")) if args.species_json else None
+            _print_json(
+                change_species(
+                    args.profile_dir,
+                    args.species,
+                    approved_by=args.approved_by,
+                    form=args.form,
+                    custom_species=custom,
+                    updated_date=args.date,
+                )
+            )
+        elif cmd == "schedule-record":
+            _print_json(
+                record_schedule_decision(
+                    args.profile_dir,
+                    decision=args.decision,
+                    timezone_name=args.timezone,
+                    cron_expression=args.cron,
+                    updated_date=args.date,
+                )
+            )
         elif cmd == "look-inventory":
             profile, _, _ = load_agent(args.profile_dir)
             _print_json(compute_look_inventory(profile))
@@ -268,6 +311,8 @@ def main(argv: list[str] | None = None) -> int:
                 confirm_live_avatar(
                     args.profile_dir,
                     source=args.source,
+                    art_style=args.style,
+                    reference_urls=args.ref_url,
                     updated_date=args.date,
                 )
             )

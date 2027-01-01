@@ -431,7 +431,7 @@ class TestPokemonGrowthScenarios(unittest.TestCase):
         self.assertEqual(validate_profile(d), [])
 
     def test_uncatalogued_species_stays_honest(self) -> None:
-        d = init_profile(self.root, "mystery", "Mystery", "Lucario", created_date="2027-01-01")
+        d = init_profile(self.root, "mystery", "Mystery", "Missingno-Test", created_date="2027-01-01")
         profile, _, _ = load_agent(d)
         self.assertFalse(profile["evolution"]["chain_verified"])
         self.assertIsNone(profile["evolution"]["can_evolve"])
@@ -565,8 +565,9 @@ class TestPokemonGrowthScenarios(unittest.TestCase):
         self.assertTrue(skill_yaml.exists())
         text = skill_yaml.read_text(encoding="utf-8")
         self.assertIn("name: pokemon_growth", text)
-        self.assertIn("include_in_prompt: false", text)
-        self.assertIn("entrypoint: SKILL.md", text)
+        self.assertIn("title: Pokémon Growth", text)
+        self.assertIn("category: productivity", text)
+        self.assertIn("include_in_prompt: true", text)
 
         import fetch_species
         trig, cond, lvl = fetch_species._format_condition({"trigger": {"name": "level-up"}, "min_level": 16})
@@ -591,6 +592,7 @@ class TestPokemonGrowthScenarios(unittest.TestCase):
             "Eevee",
             role="Web Developer",
             difficulty_mode="casual",
+            art_style="realistic_film",
             review_day="Monday",
             focus_areas=["web development"],
             created_date="2027-01-01",
@@ -600,26 +602,71 @@ class TestPokemonGrowthScenarios(unittest.TestCase):
         self.assertFalse(prof["onboarding"]["browser_verified"])
         self.assertFalse(prof["avatar"]["pose_spec"]["pose_verified"])
         self.assertFalse(prof["avatar"]["live_avatar"]["set"])
+        self.assertEqual(prof["avatar"]["live_avatar"]["art_style"], "realistic_film")
         self.assertIsNone(prof["muse_space"]["space_id"])
         self.assertEqual(prof["muse_space"]["sync_status"], "ready_to_create")
-        # Focus areas must seed personalised starting milestones in achievements.json
+        # Concrete seeded milestone checklist for web development
         self.assertEqual(len(ach["items"]), 1)
         self.assertIn("web development", ach["items"][0]["name"].lower())
-        self.assertEqual(ach["items"][0]["status"], "in_progress")
+        self.assertGreaterEqual(len(ach["items"][0]["criteria_checklist"]), 3)
+        self.assertIn("HTML/CSS/JS", ach["items"][0]["criteria_checklist"][0]["label"])
         self.assertEqual(prof["progression"]["level"], 1)
         self.assertEqual(prof["progression"]["total_xp"], 0)
         self.assertEqual(prof["meta"]["review_day"], "Monday")
 
         # After real browser check, avatar.set, and artifact.create_web_static succeed:
         record_browser_verification(d, verified_url="https://www.pokemon.com/us/pokedex/eevee")
-        confirm_live_avatar(d, source="avatar.set")
+        confirm_live_avatar(
+            d,
+            source="avatar.set",
+            art_style="realistic_film",
+            reference_urls=["https://www.pokemon.com/us/pokedex/eevee"],
+        )
         record_space_sync(d, space_id="eevee-pokedex-space", synced_date="2027-01-01")
         prof, _, _ = load_agent(d)
         self.assertTrue(prof["onboarding"]["browser_verified"])
         self.assertTrue(prof["avatar"]["pose_spec"]["pose_verified"])
         self.assertTrue(prof["avatar"]["live_avatar"]["set"])
+        self.assertEqual(prof["avatar"]["live_avatar"]["reference_urls"], ["https://www.pokemon.com/us/pokedex/eevee"])
         self.assertEqual(prof["muse_space"]["space_id"], "eevee-pokedex-space")
         self.assertEqual(prof["muse_space"]["sync_status"], "synced")
+        self.assertEqual(validate_profile(d), [])
+
+    def test_16_master_csv_species_change_and_schedule(self) -> None:
+        from pokedex_core import change_species, record_schedule_decision
+
+        # Resolve Rowlet directly offline via data/pokemon_master.csv
+        d = init_profile(self.root, "switch-test", "Sage", "Rowlet", focus_areas=["research"], created_date="2027-01-01")
+        prof, ach, _ = load_agent(d)
+        self.assertEqual(prof["avatar"]["dex_number"], 722)
+        self.assertTrue(prof["evolution"]["can_evolve"])
+        add_milestone(
+            d,
+            milestone_id="ms-keep-me",
+            name="Real Verified Win",
+            category="Research and discovery",
+            description="Must survive species change.",
+            completion_criteria="Verified.",
+            xp_reward="major",
+            status="verified",
+            evidence="doc.md",
+        )
+        # Switch to Lucario — milestones, XP, and level MUST stay intact!
+        res = change_species(d, "Lucario", approved_by="Trainer Alex")
+        self.assertEqual(res["to_species"], "Lucario")
+        self.assertEqual(res["dex_number"], 448)
+        self.assertEqual(res["total_xp_preserved"], 50)
+        prof, ach, _ = load_agent(d)
+        self.assertEqual(prof["avatar"]["species"], "Lucario")
+        self.assertFalse(prof["avatar"]["live_avatar"]["set"])
+        self.assertEqual(len(ach["items"]), 2)
+        self.assertEqual(prof["progression"]["total_xp"], 50)
+
+        # Record weekly cron scheduling decision so agent won't re-ask
+        sched = record_schedule_decision(d, decision="accepted", timezone_name="Asia/Kolkata", cron_expression="0 10 * * 0")
+        self.assertEqual(sched["status"], "accepted")
+        prof, _, _ = load_agent(d)
+        self.assertEqual(prof["meta"]["weekly_review_schedule"]["timezone"], "Asia/Kolkata")
         self.assertEqual(validate_profile(d), [])
 
 

@@ -134,6 +134,11 @@
       "notes": "Directly sets allowed XP tiers, evolution thresholds, and look-refresh cadence."
     },
     {
+      "id": "art_style",
+      "question": "Which avatar art style do you prefer: Official 2D, Anime, Pixel / Retro Game, 3D Game / HOME, or Realistic Film?",
+      "notes": "Saved to profile.json -> avatar.live_avatar.art_style. Always check official reference coverage first; for realistic film, pair film reference (fur/face/colour) with official 2D art (neutral pose/proportions)."
+    },
+    {
       "id": "look_and_space",
       "question": "I will search official sources for a calm, standing, camera-facing portrait and create your Pokédex Meta Muse Space. Do you have any preferred pose examples, card-style frame inspirations, or starting theme?",
       "notes": "Honors pose rubric and lets single-stage or final-stage Pokémon plan a rich visual collection from day one."

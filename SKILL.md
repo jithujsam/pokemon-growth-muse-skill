@@ -37,68 +37,69 @@ When installed in **Meta Muse**, run a short interactive interview (also availab
    - `balanced` *(default)* — **Meaningful milestones**: verified accomplishments drive XP and evolution.
    - `hardcore` — **Big milestones only**: only `major` (50 XP+) and `exceptional` (100 XP+) milestones award XP or count toward evolution.
 5. **Live Muse avatar (reference-first + baseline-locked tool flow):**
-   - **First, open the Meta Muse browser** and search **Google Images** (`"<Species> official artwork pokemon.com"`, `"<Species> official <style> reference"`) plus `pokemon.com`, Bulbapedia design/biology notes, Pokémon HOME 3D renders, and classic official Game Boy/handheld pixel sprites to gather **2–3+ official reference images** of the chosen Pokémon in a **calm, neutral, standing, camera-facing pose**.
-   - **Lock one verified visual baseline** (exact normal base colours, markings, silhouette, proportions, ears, tail, signature features) before generating.
-   - Run `browser-verify` ONLY after that browser check actually happens.
-   - Supported official art styles (always verify enough official online references exist first): `official_2d` (Pokédex artwork), `anime` (official anime cel-shaded), `pixel_gameboy` (classic retro Game Boy/handheld sprite), `game_3d` (Pokémon HOME / mainline 3D), and `realistic_film` (grounded realistic texture like *Detective Pikachu*).
-   - Call `avatar.create` for a new/replacement avatar, or `avatar.edit` to restyle an existing one, anchoring **all 4 candidates to the same verified baseline** with only small, controlled variations (or 4 chosen styles) to reduce randomness.
-   - **Filter out wrong colours/designs before showing the user:** For normal (non-shiny) base Pokémon, never show darkened, washed-out, or off-palette candidates (e.g., dark brown Eevee), nor off-model/plush/action shots.
-   - **Show the valid candidate(s) and let the user choose.** Only call `avatar.set` **after** the user picks one.
-   - Never claim the avatar is updated before `avatar.set` succeeds. An official artwork URL in `profile.json` is **not** the live Muse avatar. After `avatar.set` succeeds, run:
+   - **Ask for the art style explicitly during onboarding** (`official_2d`, `anime`, `pixel_gameboy`, `game_3d`, or `realistic_film`) and store it in `profile.json` via `--art-style` and `avatar-confirm --style`.
+   - **Open the Meta Muse browser** and search **Google Images** + `pokemon.com`, Bulbapedia, Pokémon HOME 3D renders, and classic Game Boy pixel sprites to gather **2–3+ official reference images**.
+   - **Realistic-film fallback rule:** If official realistic-film references are scarce or mid-motion (e.g., Eevee), pair the film reference for **fur/face/colour** with official 2D artwork for **neutral pose/proportions**, and say so honestly to the user.
+   - **Lock one verified visual baseline** (exact normal base colours, markings, silhouette, proportions, ears, tail, signature features) and run `browser-verify` only after the check actually happens.
+   - **Honest reference usage:** `avatar.create` cannot take reference URLs directly — it accepts the user's verbatim request and optionally a local `reference_image` file (user upload or `avatar.get` path). Extract a design checklist from your browser check, optionally download one official reference locally to pass as `reference_image`, and **do not claim references were "used" by the generator if they were only viewed**.
+   - **Post-generation inspection (`avatar.create` auto-shows candidates):** Because `avatar.create` displays candidates automatically, inspect them **after generation**, **flag any off-model or off-palette candidate** (e.g., darkened/wrong base fur colour for a normal Pokémon), and **recommend the closest canonical match**.
+   - Only call `avatar.set` **after** the user picks one. Never claim the avatar is updated before `avatar.set` succeeds. After it succeeds, record style and reference URLs:
      ```bash
      python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py avatar-confirm \
-       --profile-dir ~/workspace/pokemon-growth/pokedex/<agent-id> --source avatar.set
+       --profile-dir ~/workspace/pokemon-growth/pokedex/<agent-id> \
+       --source avatar.set --style <style> --ref-url "<official-url>"
      ```
-   - **Evolution and approved cosmetics/styles repeat this exact loop:** gather official references → generate/edit → verify official match → user approval → `avatar.set` → `avatar-confirm` → update profile & Space.
-6. **Any official Pokémon (PokéAPI generator):** If the chosen species is not in `data/species_catalog.json`, run:
-   ```bash
-   python3 ~/workspace/custom-skills/pokemon_growth/scripts/fetch_species.py "<species>" \
-     --out ~/workspace/pokemon-growth/species/<species>.json
-   ```
-   Then pass `--species-json ~/workspace/pokemon-growth/species/<species>.json` to `init`. Pass `--focus "<goal>"` so `init` seeds **personalised starting milestones** inside `achievements.json` (not just storing `focus_areas`).
-7. **Real Meta Muse Space creation (exact tool flow — never fake sync):**
-   - Generating `pokedex.html` and `space-manifest.json` does **not** create a Space. `pokedex.html` is only an export/fallback, never the Space itself.
-   - Call `artifact.list` first so an existing Pokédex Space is **reused**, never duplicated (including after restart).
-   - If none exists, create it with `artifact.create_web_static` or `artifact.create_web_fullstack` (whichever fits).
-   - Only **after** creation succeeds, save the returned Space slug/ID and mark `"synced"`:
+   - **Evolution, species changes, and approved cosmetics repeat this loop.**
+6. **Any official Pokémon (`data/pokemon_master.csv` + `fetch_species.py`):**
+   - All **1,025 official Pokémon** are bundled offline in `data/pokemon_master.csv` (Dex #, name, types, category, colour, evolution chain, official `pokemon.com` / HOME / pixel sprite URLs).
+   - For newly released species or exact game-trigger details, run:
      ```bash
-     python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py space-link \
-       --profile-dir ~/workspace/pokemon-growth/pokedex/<agent-id> --space-id <returned-slug-or-id>
+     python3 ~/workspace/custom-skills/pokemon_growth/scripts/fetch_species.py "<species>" \
+       --out ~/workspace/pokemon-growth/species/<species>.json
      ```
-   - On every milestone, XP, evolution, cosmetic, or weekly-review change, update that **same** Space with `artifact.edit` — never create a new Space each time.
-8. **Starting level:** Default Level 1. If starting higher, set `starting_baseline_xp` without fabricating fake achievements. If the selected Pokémon is already evolved, keep it at that species and preserve its canonical evolution family for context.
+   - **Changing Pokémon anytime (milestones stay the same!):** Users may switch species with `species-change --species <new> --approved-by <user>`. All milestones, achievements, XP, levels, abilities, badges, and weekly logs are preserved unchanged.
+7. **Real Meta Muse Space creation (`artifact.create_web_static` + `artifact.send_input`):**
+   - Generating `pokedex.html` and `space-manifest.json` does **not** create a Space. `pokedex.html` is only an export/fallback.
+   - Call `artifact.list` first so an existing Pokédex Space is **reused**, never duplicated.
+   - Create with `artifact.create_web_static` (or `artifact.create_web_fullstack`), then **immediately call `artifact.send_input` carrying the exact `profile.json` + `achievements.json` state** so the builder never invents placeholder data.
+   - Only **after** creation succeeds, run `space-link --space-id <returned-slug-or-id>`.
+   - On every milestone, XP, evolution, cosmetic, species-change, or weekly-review change, update that **same** Space with `artifact.edit` — and on avatar change, **copy the live avatar image into the Space assets** so the Space stays aligned with the live Muse avatar.
+8. **Starting level:** Default Level 1. If starting higher, set `starting_baseline_xp` without fabricating fake achievements.
 
 ## Paths & separate state (never mix repo and user data)
 
 - **Skill repo path:** `~/workspace/custom-skills/pokemon_growth/`
 - **User state path (separate so `git pull` never clashes):** `~/workspace/pokemon-growth/pokedex/<agent-id>/`
-- Always invoke the CLI with its **full path** because Meta Muse typically starts in the home directory:
+- Always invoke the CLI with its **full path**:
   ```bash
   python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py <command> ...
   ```
 
-Never mix progress between agents.
+## Self-alignment & daily work trigger rules
 
-## Daily work trigger rules
+1. **Align with user rules automatically:** Always check `~/workspace/pokemon-growth/pokedex/<agent-id>/profile.json` first and compute growth, XP eligibility, and evolution checks strictly from the user's chosen `difficulty_mode`, `species`, and rules without asking redundant questions.
+2. **When to log a milestone:** Log or update a milestone after a **verified task or goal completion** (or meaningful partial progress with explainable criteria) — never for routine chat volume.
+3. **Avoid double-counting:** Check existing `achievements.json` entries and existing Meta Muse goals/trackers before awarding XP (`dedup_key` enforced).
+4. **Update the Space:** After completing a milestone or running a weekly review, re-run `render` and update the linked Space via `artifact.edit`.
 
-To prevent forgetting or double-counting:
+## Weekly review scheduling (opt-in, exact `cron.add` example)
 
-1. **Check for an existing profile first:** Before creating or logging anything, check `~/workspace/pokemon-growth/pokedex/<agent-id>/profile.json`.
-2. **When to log a milestone:** Log or update a milestone after a **verified task or goal completion** (or meaningful partial progress with explainable criteria) — never for routine chat volume or unverified drafts.
-3. **Avoid double-counting:** Before awarding XP, check existing `achievements.json` entries and existing Meta Muse goals/trackers. One accomplishment = one milestone (`dedup_key` enforced).
-4. **Update the Space:** After completing a milestone or running a weekly review, re-run `render` and push the updated `pokedex.html` to the linked Meta Muse Space.
+Check `profile.json -> meta.weekly_review_schedule.status` first — **do not re-ask every session** if it is already `"accepted"` or `"declined"`.
 
-## Weekly review scheduling (opt-in, timezone-aware)
-
-Do **not** create a schedule silently. During setup (or on first milestone), ask the user:
+If `"unasked"`, ask once:
 > "Would you like me to schedule a weekly Pokédex review every **[Review Day]** at **[Time]** in your local timezone (**[IANA TZ]**)?"
 
-Only after the user says yes, create a Meta Muse cron schedule using their exact IANA timezone (for example, `0 10 * * 0` for Sunday 10:00 AM) that runs:
-```bash
-python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py review \
-  --profile-dir ~/workspace/pokemon-growth/pokedex/<agent-id> --markdown
-```
-and updates the Pokédex Space via `render`.
+- If the user **accepts**, call `cron.add` (example for Sunday 10:00 AM `Asia/Kolkata`):
+  - `cron`: `"0 10 * * 0"`
+  - `timezone`: `"Asia/Kolkata"`
+  - `prompt`: Run `python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py review --profile-dir ~/workspace/pokemon-growth/pokedex/<agent-id> --markdown`, re-render `pokedex.html`, and update the linked Space with `artifact.edit`.
+  Then record:
+  ```bash
+  python3 ~/workspace/custom-skills/pokemon_growth/scripts/pokedex.py schedule-record \
+    --profile-dir ~/workspace/pokemon-growth/pokedex/<agent-id> \
+    --decision accepted --timezone "Asia/Kolkata" --cron "0 10 * * 0"
+  ```
+- If the user **declines**, record `--decision declined` so you do not ask again.
 
 ## Visual look & card-frame workflow
 

@@ -1,19 +1,5 @@
 name: pokemon_growth
-version: 1.2.0
-description: >-
-  Universal Pokémon-inspired growth and Pokédex skill for Meta Muse agents.
-  Trigger after verified task or goal completions, weekly reviews, or when
-  a user asks to set up, check, evolve, or refresh their agent's Pokédex.
-  Tracks evidence-first milestones, XP, levels, abilities, canonical evolutions
-  (including branching and non-evolving species), neutral standing official
-  portraits, card-inspired frames, and Meta Muse Space web apps.
-include_in_prompt: false
-platform: meta-muse
-entrypoint: SKILL.md
-tags:
-  - pokemon
-  - pokedex
-  - growth
-  - milestones
-  - meta-muse
-  - space
+title: Pokémon Growth
+description: Tracks verified agent milestones, XP, levels, canonical evolution, live Pokémon avatars, and a linked Pokédex Space.
+category: productivity
+include_in_prompt: true

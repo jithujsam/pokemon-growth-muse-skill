@@ -7,6 +7,7 @@ installing external packages or running a database.
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import math
@@ -23,6 +24,10 @@ DATA_DIR = REPO_ROOT / "data"
 SPECIES_CATALOG_PATH = DATA_DIR / "species_catalog.json"
 COSMETIC_CATALOG_PATH = DATA_DIR / "cosmetic_catalog.json"
 WORKFLOW_CONFIG_PATH = DATA_DIR / "workflow_config.json"
+MASTER_CSV_PATH = DATA_DIR / "pokemon_master.csv"
+
+_MASTER_CSV_CACHE: dict[str, dict[str, Any]] | None = None
+_MASTER_BY_PARENT: dict[str, list[dict[str, Any]]] | None = None
 
 VALID_STATUSES = ("locked", "in_progress", "completed", "verified")
 VALID_CONFIDENCE = ("emerging", "established", "strong")
@@ -250,8 +255,91 @@ def normalize_species_key(species: str) -> str:
     return slugify(species)
 
 
+def _load_master_csv() -> tuple[dict[str, dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    """Lazy-load data/pokemon_master.csv (all 1,025+ official Pokémon) using Python stdlib csv."""
+    global _MASTER_CSV_CACHE, _MASTER_BY_PARENT
+    if _MASTER_CSV_CACHE is not None and _MASTER_BY_PARENT is not None:
+        return _MASTER_CSV_CACHE, _MASTER_BY_PARENT
+    by_slug: dict[str, dict[str, Any]] = {}
+    by_parent: dict[str, list[dict[str, Any]]] = {}
+    if MASTER_CSV_PATH.exists():
+        with MASTER_CSV_PATH.open("r", encoding="utf-8", newline="") as handle:
+            for row in csv.DictReader(handle):
+                slug = (row.get("slug") or "").strip().lower()
+                if not slug:
+                    continue
+                by_slug[slug] = row
+                parent = (row.get("evolves_from_dex") or "").strip()
+                if parent:
+                    by_parent.setdefault(parent, []).append(row)
+    _MASTER_CSV_CACHE = by_slug
+    _MASTER_BY_PARENT = by_parent
+    return by_slug, by_parent
+
+
+def _master_row_to_species(row: dict[str, Any], by_parent: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+    dex = int(row["dex_number"])
+    dex_str = str(dex)
+    slug = row["slug"]
+    name = row["name"]
+    types = [t for t in (row.get("types") or "").split("|") if t]
+    children = by_parent.get(dex_str, [])
+    next_evos = [
+        {
+            "to": c["slug"],
+            "to_name": c["name"],
+            "to_dex_number": int(c["dex_number"]),
+            "trigger": "milestone",
+            "canonical_condition": "Verified canonical evolution (confirm exact game trigger via PokéAPI/Bulbapedia)",
+            "min_level": 16 if not (row.get("evolves_from_dex") or "").strip() else 32,
+            "recommended_agent_criteria": [
+                "Complete verified meaningful milestones under your chosen difficulty mode",
+                "Obtain explicit user approval before evolving",
+            ],
+        }
+        for c in children
+    ]
+    can_evolve = bool(children)
+    stage = 1 if not (row.get("evolves_from_dex") or "").strip() else 2
+    return {
+        "dex_number": dex,
+        "slug": slug,
+        "name": name,
+        "form": "Standard",
+        "types": types,
+        "category": row.get("category") or "Pokémon",
+        "color": row.get("color") or "",
+        "canonical_abilities": [],
+        "evolution_family": f"chain-{row.get('evolution_chain_id') or slug}",
+        "evolution_stage": stage,
+        "can_evolve": can_evolve,
+        "official_page_url": row.get("official_page_url"),
+        "official_artwork_url": row.get("official_artwork_url"),
+        "artwork_source_name": "Official Pokémon Pokédex (pokemon.com)",
+        "pixel_sprite_url": row.get("pixel_sprite_url"),
+        "shiny": {
+            "description": f"Official {name} shiny palette — verify against the linked Pokémon HOME reference.",
+            "official_reference_url": row.get("home_shiny_url"),
+            "reference_source_name": "Pokémon HOME shiny render via PokéAPI/sprites",
+            "is_official_shiny": True,
+            "info_url": f"https://bulbapedia.bulbagarden.net/wiki/{name.replace(' ', '_')}_(Pok%C3%A9mon)",
+        },
+        "verified_source": f"data/pokemon_master.csv (PokeAPI CSV, Dex #{dex:04d})",
+        "accessed_date": "2027-01-01",
+        "special_forms": [],
+        "next_evolutions": next_evos,
+        "mastery_milestones": (
+            [f"{name} Mastery Ribbon: Complete 5 verified high-impact milestones"]
+            if not can_evolve
+            else []
+        ),
+        "accent_color": "#5B7DB1",
+        "chain_verified": True,
+    }
+
+
 def resolve_species(species: str, custom_species: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Return verified catalog species data, user-supplied verified metadata, or an honest unverified stub."""
+    """Return verified catalog species data, master CSV row (1,025+ Pokémon), user JSON, or an honest stub."""
     if custom_species:
         required = ("name", "dex_number", "types", "official_artwork_url", "official_page_url", "verified_source")
         missing = [k for k in required if not custom_species.get(k)]
@@ -280,6 +368,10 @@ def resolve_species(species: str, custom_species: dict[str, Any] | None = None) 
         entry = dict(catalog["species"][key])
         entry["chain_verified"] = True
         return entry
+
+    by_slug, by_parent = _load_master_csv()
+    if key in by_slug:
+        return _master_row_to_species(by_slug[key], by_parent)
 
     # Never invent Pokédex numbers, types, shiny colours, or evolutions for uncatalogued Pokémon.
     display = species.strip().title()
@@ -459,6 +551,7 @@ def init_profile(
     review_day: str = "Sunday",
     form: str | None = None,
     difficulty_mode: str = "balanced",
+    art_style: str = "official_2d",
     focus_areas: list[str] | None = None,
     pose_examples: list[str] | None = None,
     preferred_card_style: str | None = None,
@@ -521,6 +614,7 @@ def init_profile(
             "pokemon_choice": species_info["name"],
             "focus_areas": list(focus_areas or [role.strip()]),
             "difficulty_mode": diff_key,
+            "art_style": art_style,
             "pose_preference": "standing_neutral_camera_facing",
             "user_pose_examples": list(pose_examples or []),
             "preferred_card_style": preferred_card_style,
@@ -555,6 +649,8 @@ def init_profile(
             "live_avatar": {
                 "set": False,
                 "source": None,
+                "art_style": art_style,
+                "reference_urls": [],
                 "updated_at": None,
                 "note": "Official artwork URL is NOT the live Muse avatar until avatar.set succeeds.",
             },
@@ -605,7 +701,43 @@ def init_profile(
         },
         "learning_and_trust_log": [],
     }
+    profile["meta"]["weekly_review_schedule"] = {"status": "unasked", "timezone": None, "cron": None, "recorded_at": None}
     profile["evolution"]["history"][0]["date"] = today
+
+    def _concrete_checklist(area: str) -> tuple[str, list[dict[str, Any]]]:
+        low = area.lower()
+        if any(k in low for k in ("web", "frontend", "html", "css", "js", "javascript", "react", "site")):
+            return (
+                f"Build and verify a working first web page for {area}, with live preview or saved repo link as evidence.",
+                [
+                    {"label": "Review HTML/CSS/JS fundamentals for the page layout", "done": False},
+                    {"label": "Build a clean, responsive static page", "done": False},
+                    {"label": "Verify it loads cleanly and attach screenshot or URL evidence", "done": False},
+                ],
+            )
+        if any(k in low for k in ("research", "study", "learn", "read")):
+            return (
+                f"Produce a concise, source-cited summary covering key findings in {area}.",
+                [
+                    {"label": "Collect 3+ verified primary sources", "done": False},
+                    {"label": "Write a concise takeaway summary with links", "done": False},
+                ],
+            )
+        if any(k in low for k in ("write", "content", "blog", "post", "doc")):
+            return (
+                f"Draft, review, and finalize one published/ready-to-share piece for {area}.",
+                [
+                    {"label": "Outline core structure and key points", "done": False},
+                    {"label": "Complete final draft and verify accuracy", "done": False},
+                ],
+            )
+        return (
+            f"Deliver and verify one real, evidence-backed outcome in {area}.",
+            [
+                {"label": f"Execute the first scoped deliverable for {area}", "done": False},
+                {"label": f"Verify result and attach concrete evidence for {area}", "done": False},
+            ],
+        )
 
     seeded_items: list[dict[str, Any]] = []
     if focus_areas:
@@ -615,20 +747,18 @@ def init_profile(
             clean_area = area.strip()
             if not clean_area:
                 continue
+            criteria_text, checklist = _concrete_checklist(clean_area)
             seeded_items.append(
                 {
                     "id": f"ms-focus-{idx:02d}-{slugify(clean_area)[:24]}",
                     "name": f"First Verified Milestone: {clean_area}",
                     "category": "Project completion" if diff_key == "hardcore" else "Execution and delivery",
                     "description": f"Personalised starting milestone derived from onboarding focus area: {clean_area}.",
-                    "completion_criteria": f"Complete and verify one real, evidence-backed outcome in {clean_area}.",
+                    "completion_criteria": criteria_text,
                     "status": "in_progress",
                     "progress_percent": 0.0,
-                    "progress_basis": "0 of 2 starting checklist steps completed.",
-                    "criteria_checklist": [
-                        {"label": f"Define a concrete target for {clean_area}", "done": False},
-                        {"label": f"Deliver and verify evidence for {clean_area}", "done": False},
-                    ],
+                    "progress_basis": f"0 of {len(checklist)} starting checklist steps completed.",
+                    "criteria_checklist": checklist,
                     "evidence": None,
                     "dedup_key": None,
                     "date_started": today,
@@ -704,6 +834,8 @@ def confirm_live_avatar(
     agent_dir: Path,
     *,
     source: str = "avatar.set",
+    art_style: str | None = None,
+    reference_urls: list[str] | None = None,
     updated_date: str | None = None,
 ) -> dict[str, Any]:
     """Record that the live Meta Muse avatar was updated via avatar.set after user approval."""
@@ -713,9 +845,122 @@ def confirm_live_avatar(
     live["set"] = True
     live["source"] = source.strip() or "avatar.set"
     live["updated_at"] = today
+    if art_style:
+        live["art_style"] = art_style.strip()
+        profile.setdefault("onboarding", {})["art_style"] = art_style.strip()
+    if reference_urls:
+        live["reference_urls"] = [u.strip() for u in reference_urls if u.strip()]
     live["note"] = f"Live Muse avatar confirmed via {live['source']}."
     save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=today)
     return dict(live)
+
+
+def record_schedule_decision(
+    agent_dir: Path,
+    *,
+    decision: str,
+    timezone_name: str | None = None,
+    cron_expression: str | None = None,
+    updated_date: str | None = None,
+) -> dict[str, Any]:
+    """Record whether the user accepted or declined automatic weekly review scheduling."""
+    if decision not in ("accepted", "declined"):
+        raise PokedexError("decision must be 'accepted' or 'declined'.")
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    today = updated_date or utc_today()
+    sched = {
+        "status": decision,
+        "timezone": timezone_name,
+        "cron": cron_expression,
+        "recorded_at": today,
+    }
+    profile.setdefault("meta", {})["weekly_review_schedule"] = sched
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=today)
+    return sched
+
+
+def change_species(
+    agent_dir: Path,
+    new_species_name: str,
+    *,
+    approved_by: str,
+    form: str | None = None,
+    custom_species: dict[str, Any] | None = None,
+    updated_date: str | None = None,
+) -> dict[str, Any]:
+    """Switch an agent's Pokémon species while preserving all milestones, XP, levels, abilities, badges, and logs."""
+    if not approved_by.strip():
+        raise PokedexError("Explicit user approval (approved_by) is required to change the Pokémon species.")
+
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    species_info = resolve_species(new_species_name, custom_species=custom_species)
+    today = updated_date or utc_today()
+    old_name = profile["avatar"]["species"]
+    old_slug = profile["avatar"]["slug"]
+    new_portraits = _build_portrait_styles(species_info)
+
+    profile["avatar"].update(
+        {
+            "species": species_info["name"],
+            "slug": species_info["slug"],
+            "dex_number": species_info.get("dex_number"),
+            "form": form or species_info.get("form") or "Standard",
+            "types": species_info.get("types", []),
+            "category": species_info.get("category"),
+            "canonical_abilities": species_info.get("canonical_abilities", []),
+            "accent_color": species_info.get("accent_color", profile["avatar"].get("accent_color", "#5B7DB1")),
+            "official_page_url": species_info.get("official_page_url"),
+            "official_artwork_url": species_info.get("official_artwork_url"),
+            "artwork_source_name": species_info.get("artwork_source_name"),
+            "accessed_date": species_info.get("accessed_date") or today,
+            "shiny_reference": species_info.get("shiny"),
+            "portrait_styles": new_portraits,
+            "active_portrait_id": new_portraits[0]["id"] if new_portraits else None,
+            "live_avatar": {
+                "set": False,
+                "source": None,
+                "art_style": profile["avatar"].get("live_avatar", {}).get("art_style", "official_2d"),
+                "reference_urls": [],
+                "updated_at": None,
+                "note": "Species changed — run avatar.create/edit + user pick + avatar.set + avatar-confirm.",
+            },
+        }
+    )
+    profile["avatar"].setdefault("pose_spec", {})["pose_verified"] = False
+    profile.setdefault("onboarding", {})["pokemon_choice"] = species_info["name"]
+    profile["onboarding"]["browser_verified"] = False
+    if "muse_space" in profile:
+        profile["muse_space"]["title"] = f"{profile['agent']['name']}'s Pokédex — {species_info['name']}"
+
+    new_evo = _build_evolution_block(species_info)
+    old_history = list(profile["evolution"].get("history", []))
+    old_history.append(
+        {
+            "event": "species_changed",
+            "date": today,
+            "from_species": old_name,
+            "from_slug": old_slug,
+            "species": species_info["name"],
+            "slug": species_info["slug"],
+            "dex_number": species_info.get("dex_number"),
+            "approved_by": approved_by.strip(),
+            "note": f"Switched species from {old_name} to {species_info['name']}; all milestones, XP, and level preserved.",
+        }
+    )
+    new_evo["history"] = old_history
+    profile["evolution"] = new_evo
+    profile["cosmetics"]["active"]["variant"] = "standard"
+
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=today)
+    return {
+        "from_species": old_name,
+        "to_species": species_info["name"],
+        "dex_number": species_info.get("dex_number"),
+        "milestones_preserved": len(achievements.get("items", [])),
+        "total_xp_preserved": profile["progression"]["total_xp"],
+        "level_preserved": profile["progression"]["level"],
+        "approved_by": approved_by.strip(),
+    }
 
 
 def record_browser_verification(
