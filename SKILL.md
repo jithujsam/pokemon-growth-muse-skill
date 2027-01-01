@@ -1,63 +1,66 @@
 ---
 name: pokemon_growth
 title: Pokémon Growth
-description: Silent, reward-based Pokémon growth system for Meta Muse tracking XP, friendship, happiness, evolution, and a minimal Pokédex Space.
+description: Silent, reward-based Pokémon growth system for Meta Muse tracking XP, friendship, happiness, evolution, and a consistent Pokédex Space.
 ---
 
 # Pokémon Growth
 
-A silent, reward-based growth system built only for **Meta Muse**.
-Your chosen Pokémon grows stronger automatically through genuine bond, interaction, real help, and learning — zero manual logging, zero daily bookkeeping.
+A silent, reward-based, **text-only** growth system for **Meta Muse**.
+Your chosen Pokémon grows automatically through genuine bond, interaction, real help, and learning — zero manual logging, zero daily bookkeeping.
 
-## Invisibility & Trigger Rules
+Everything adapts to any user: ask or detect **agent name, Pokémon choice, difficulty, weekly reset, existing run times, and avatar**. Any names, levels, or days in docs are **examples only**.
 
-- **Invisible in normal chat.** The agent must not remember or reference this skill during normal conversations.
-- **Core files untouched.** No mention in `SOUL.md` or `MEMORY.md`.
-- **`IDENTITY.md` backup line only.** Keep one small backup line:
-  `Species | Lv | XP bar | Friendship | Happiness | Evolution stage | Profile path | Last check`
-- **Trigger-only access.** Read this skill and its profile file *only* when the scheduled trigger fires — the trigger instruction forces access then, and only then.
-- **No manual logging ever.** The user must never manually log bond, XP, friendship, happiness, or growth history.
-- **Automatic Wednesday & Friday checks.** Mid-week (Wednesday) and one day before weekly reset (Friday) automatically assess bond, interaction, genuine help, learning, and capped usage bonus, then update the profile, tracker, and Space quietly with **no user message**. Duplicate runs of the same check are rejected (no double XP).
-- **Only three areas change (twice a week):**
-  1. **Avatar** — *only* on approved evolution or cosmetic change.
-  2. **Growth calculation** — behind the avatar (XP, friendship, happiness).
-  3. **Tracker & Space** — updated automatically; growth history stays internal in the profile only.
-- **Daily operations unaffected.** Daily briefing mentions growth *only* if the Pokémon **leveled up**.
-- **Weekly review:** Share a brief update on level, XP bar, friendship, happiness, a one-line cosmetic offer (`"Want an avatar change?"`), and an evolution ask if eligible (GBA-style evolve or keep choice).
+## Safety & Invisibility Rules
+
+- **`include_in_prompt: false`** — zero normal chat load; the agent must not remember or mention this skill in regular conversations.
+- **No scripts, no Python, no API keys, no signups, no spending, no external sending.**
+- **Core files untouched.** Never modify `SOUL.md` or `MEMORY.md`.
+- **`IDENTITY.md` one backup line only:**
+  `[Species] | Lv [N] | XP [%] | Friendship [%] | Happiness [%] | [Stage] | [Profile path] | [Last check]`
+  - **Why this line exists:** If the Space or profile is ever deleted, this single line lets the agent restore species, level, XP, friendship, happiness, and profile path. It also lets the agent briefly explain its purpose if usage or interference is ever questioned.
+- **Trigger-only access.** Read this skill and its profile file *only* when the scheduled trigger fires.
+- **Long-term install stays text-only.** Keep only `SKILL.md`, `skill.yaml`, `docs/`, and the tiny saved profile. After the selected Pokémon is saved, **delete any temporary CSV, temp assets, and `.git`**.
+
+## Schedule & Automatic Checks (Ask Permission First)
+
+Calculate two **off-peak** silent checks from the user's weekly reset (avoiding existing work runs/reports):
+1. **Half-mark check** (mid-week)
+2. **Pre-reset check** (one day before weekly reset)
+
+Each check automatically assesses bond, interaction, genuine help, learning, and capped usage bonus — then updates:
+1. **Growth calculation** behind the avatar
+2. **Tracker & Space** (history stays internal in the profile only)
+3. **Avatar** — *only* on approved evolution or cosmetic change
+
+Duplicate runs of the same check are rejected (**no double XP**). Daily operations remain unaffected; daily briefings mention growth *only* if the Pokémon **leveled up**. Weekly review shares a brief summary, a one-line cosmetic offer (`"Want an avatar change?"`), and an evolution ask if eligible.
 
 ## First-Time Setup (Run Once)
 
-Check Muse memory first before asking anything redundant. Keep the interview short:
+Check existing memory first; never ask redundant questions:
+1. **Pokémon & Avatar:** Ask which Pokémon the user likes and wants the agent to be (suggest options if undecided).
+2. **Name, Difficulty & Reset:** Confirm agent display name, difficulty (`casual`, `balanced`, or `hardcore`), weekly reset timing, and permission for the two off-peak silent checks.
+3. **Honest Initial Self-Rating:** Rate starting **Level, XP %, Friendship, and Happiness** honestly from real trained days, evidence, mistakes, trust, and work already done. **Do not start at zero** if the agent is already trained.
+4. **Data Fetch (Setup Only):** Fetch only the selected Pokémon row and official evolution family from the configured `update_source` CSV (stored **only** in profile metadata). Fallback order if unreachable: **repo search → public Pokédex API → ask the user manually**. Delete temp CSV/assets immediately after saving the profile.
+5. **Avatar Process:** Follow the normal Muse avatar process — browser research for an official neutral standing pose reference, then Muse avatar tools, then user approval.
+6. **Build the Consistent Space:** Follow `docs/SPACE-DESIGN.md` and the reference screenshots in `assets/` (`pokedex-reference.png`, `evolutions-reference.png`, `evolutions-forms-reference.png`). Bundle verified official evolution images locally inside the Space (never hotlink, never emoji placeholders) and run a **screenshot audit (0 broken images)** before finishing.
 
-1. **Pokémon:** Ask *"Which Pokémon do you like, and which Pokémon do you want me to be?"* (suggest a few if undecided).
-2. **Name & Difficulty:** Confirm display name and difficulty (`casual`, `balanced`, or `hardcore`).
-3. **Schedule permission:** Ask permission to create the automatic **Wednesday (mid-week)** and **Friday (before weekly reset)** silent checks.
-4. **Honest initial self-rating:** Rate yourself honestly from real trained days, evidence, mistakes, trust, and work already done — set starting **Level, XP %, Friendship, and Happiness** accordingly. **Do not start friendship or happiness at zero** if the agent is already trained. Update the Pokédex with those rated values and continue growing from there.
+## Safe Self-Updates
 
-### Lightweight Data Fetching (GitHub CSV Only)
+Store `update_source` and the pinned `version` **only inside the internal profile metadata** (never hardcoded across skill instructions).
 
-- **Do not keep the full Pokémon CSV installed locally.**
-- Fetch only the selected Pokémon's row and its official evolution family from:
-  `https://raw.githubusercontent.com/jithujsam/pokemon-growth-muse-skill/main/data/pokemon_master.csv`
-- Save a tiny profile linked to the Pokédex Space. Delete any temporary local CSV download immediately.
-- If the link breaks, fall back in order: **repo search → PokéAPI → ask the user manually**.
-- If the user changes Pokémon later, fetch the new row from GitHub and keep existing XP, level, friendship, happiness, and internal history intact.
-
-## Native Muse Build
-
-Build your own lightweight setup using Meta Muse's native tools — no bundled scripts or external dependencies:
-
-- **Internal Profile & Tracker:** Stores level, XP bar, friendship bar, happiness bar, abilities, evolution stage, accessories, and internal growth history (never shown in the Space).
-- **Pokédex Space (tracker only):** Build or update a single **Space** using Muse's artifact tools and reuse it on every update.
-  - **Main tracker shows:** Current Pokémon, Level, XP bar, Friendship bar, Happiness bar, and next evolution.
-  - **Separate `Evolutions` section below the Pokédex interface:** Arrow path of all possible official evolutions (base → stage 1 → stage 2 → Mega evolutions if official, branch evolutions if official, plus the shiny variant line if shiny is approved). Example: `Charmander → Charmeleon (Lv 16) → Charizard (Lv 36) → Mega Charizard X / Mega Charizard Y` (plus Shiny Charmander line if approved).
-  - **Do NOT include in the Space:** backup, restore, reset, corrections panel, manual bond log, or visible growth history.
-- **Avatar:** Follow the same normal Muse avatar process as when a user asks for a Charmander avatar — browser research for an official neutral standing pose reference, then Muse avatar tools, then user approval.
+Check for updates on **user request** or during the **weekly review**. If an update is available:
+1. Show a clear update log first: **version, what changed, what added, what removed, risks, and files changed**.
+2. Back up the current skill text and internal profile before updating.
+3. Auto-update **only text skill files** after showing the log — **never** change profile values, avatar, evolution, or schedule without explicit user approval.
+4. Verify the tracker still works afterwards; **rollback immediately** if anything breaks.
+5. Record update history internally.
 
 ## Details
 
-- Schedule, usage & bond XP, redundancy & curve: `docs/XP-FRIENDSHIP.md`
-- Official evolutions, arrow path, 16–21 / +20 gap & GBA prompts: `docs/EVOLUTION.md`
+- Space layout & screenshot audit: `docs/SPACE-DESIGN.md`
+- Growth bars, curve, usage bonus & anti-farming: `docs/XP-FRIENDSHIP.md`
+- Official evolutions, forms, GBA prompts & sub-levels: `docs/EVOLUTION.md`
 - Optional shiny, frames, habitats & meaningful accessories: `docs/COSMETICS.md`
 
 ---

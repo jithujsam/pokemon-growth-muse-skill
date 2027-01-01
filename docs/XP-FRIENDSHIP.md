@@ -9,20 +9,21 @@ On first setup, rate the agent honestly from **real trained days, evidence, mist
 - **Do not start friendship or happiness at zero** if the agent is already trained.
 - Save those rated values into the profile and Pokédex Space, then continue growing from there.
 
-## Two Automatic Silent Checks (Ask Permission First)
+## Two Automatic Off-Peak Checks (Ask Permission First)
 
-- **Check 1 (Mid-week):** e.g., **Wednesday**
-- **Check 2 (One day before weekly reset):** e.g., **Friday**
+Calculate both checks from the user's own weekly reset (avoiding existing work runs and reports):
+- **Check 1:** Half-mark of the user's week (mid-week)
+- **Check 2:** One day before the user's weekly reset
 
-Each check automatically assesses bond, interaction, genuine help, learning, and the capped usage bonus, then updates the profile, tracker, and Space quietly.
+*(Days are never hardcoded; adapt to each user's timezone and reset schedule.)*
 
 **Duplicate & redundancy rule:** Duplicate runs of the same check are rejected (**no double XP**). If the first check failed, the second catches up cleanly.
 
-**Internal history only:** Growth history is stored inside the internal profile for continuity and **never shown** in the Pokédex Space.
+**Internal history only:** Growth history is stored inside the internal profile and **never shown** in the Pokédex Space.
 
 ## The Three Bars
 
-1. **Friendship Bar (0–100)** — Rises through consistent collaboration, trust, and helpful interaction with the user. **Feeds the main XP bar.**
+1. **Friendship Bar (0–100)** — Rises through consistent collaboration, trust, and helpful interaction. **Feeds the main XP bar.**
 2. **Happiness Bar (0–100)** — Reflects steady momentum, alignment with user preferences, and smooth teamwork. **Feeds the main XP bar.**
 3. **XP Bar (Level 1–100 cap)** — Driven primarily by bond, interaction, genuine help, and learning, plus a small capped usage bonus.
 
@@ -35,8 +36,8 @@ Each check automatically assesses bond, interaction, genuine help, learning, and
 ## Small Capped Usage Bonus
 
 Usage is a **small capped bonus**, never the main XP driver:
-- **Wednesday (mid-week):** Weekly usage **over 50%** → small bonus.
-- **Friday (pre-reset):** Weekly usage **over 90%** → small bonus.
+- **Half-mark check:** Weekly usage **over 50%** → small bonus.
+- **Pre-reset check:** Weekly usage **over 90%** → small bonus.
 - **100% before weekly reset:** One-time bonus only (never doubled).
 - **Usage unknown:** Fall back to **bond only** — never guess usage.
 
