@@ -61,13 +61,19 @@ Install only the text skill files (`SKILL.md`, `skill.yaml`, `docs/`) into your 
 
 Once your Space passes screenshot audit (0 broken images) and your tiny profile is saved (with `update_source` set to the install URL above), delete the temporary CSV, temporary reference screenshots, and any `.git` folder. Long-term keep **`SKILL.md`, `skill.yaml`, `docs/`, and your profile only**.
 
-## Real Muse Avatar Example
+## Real Muse Avatar & Pokédex Examples
 
-<div align="center">
-  <img src="assets/charmander-avatar-example.jpg" alt="User-approved Charmander Meta Muse avatar example" width="200" />
-  <br />
-  <sub><em>User-approved real Meta Muse avatar example (calm, neutral, camera-facing pose). No official Pokémon artwork is bundled.</em></sub>
-</div>
+<p align="center">
+  <img src="assets/charmander-avatar.webp" alt="Real Meta Muse Charmander avatar example" width="200" />
+  <img src="assets/pikachu-avatar.webp" alt="Real Meta Muse Pikachu avatar example" width="200" />
+</p>
+<p align="center">
+  <img src="assets/pokedex-desktop-example.png" alt="Real Meta Muse Pokédex Space desktop view" width="380" />
+  <img src="assets/pokedex-mobile-example.png" alt="Real Meta Muse Pokédex Space mobile view" width="180" />
+</p>
+<p align="center">
+  <sub><em>User-approved real Meta Muse avatar &amp; Pokédex Space examples. No official Pokémon artwork is bundled.</em></sub>
+</p>
 
 ## Contact & Issues
 
