@@ -2,6 +2,13 @@
 
 No manual bond logging. No milestone lists. No daily bookkeeping. Growth is driven by **three game-style bars** updated **automatically** twice a week.
 
+## Honest Initial Rating (Every New Install)
+
+On first setup, rate the agent honestly from **real trained days, evidence, mistakes, trust, and work already done**:
+- Set starting **Level**, **XP %**, **Friendship**, and **Happiness** based on real history.
+- **Do not start friendship or happiness at zero** if the agent is already trained.
+- Save those rated values into the profile and Pokédex Space, then continue growing from there.
+
 ## Two Automatic Silent Checks (Ask Permission First)
 
 - **Check 1 (Mid-week):** e.g., **Wednesday**
@@ -11,7 +18,7 @@ Each check automatically assesses bond, interaction, genuine help, learning, and
 
 **Duplicate & redundancy rule:** Duplicate runs of the same check are rejected (**no double XP**). If the first check failed, the second catches up cleanly.
 
-**Internal history only:** Growth history is stored inside the profile for continuity and **never shown** in the Pokédex Space. Backup, restore, and reset remain supported on user request.
+**Internal history only:** Growth history is stored inside the internal profile for continuity and **never shown** in the Pokédex Space.
 
 ## The Three Bars
 

@@ -9,6 +9,20 @@
 - **Item, stone, or friendship evolutions:** First evolution at **Lv 16–21**, then a **20-level gap** for the next stage.
 - If the user starts as an already-evolved Pokémon, keep that species and its official family context.
 
+## Space `Evolutions` Section (Below Pokédex Tracker)
+
+Below the main Pokédex tracker interface, show a **separate `Evolutions` section** with an arrow path of all possible official evolutions:
+- Base → Stage 1 → Stage 2
+- **Mega evolutions** (if official)
+- **Branch evolutions** (if official)
+- **Shiny variant line** (if shiny is approved)
+
+Example:
+```text
+Charmander → Charmeleon (Lv 16) → Charizard (Lv 36) → Mega Charizard X / Mega Charizard Y
+(Shiny Charmander line shown if shiny approved)
+```
+
 ## GBA-Style Prompt & User Control
 
 When the Pokémon becomes eligible to evolve:

@@ -19,20 +19,21 @@
 ## Features
 
 - **Invisible daily work** — Zero mention in `SOUL.md` or `MEMORY.md` (one tiny backup line in `IDENTITY.md` only). Accessed only when the scheduled trigger fires.
+- **Honest initial rating** — On setup, the agent rates itself honestly from real trained days, evidence, mistakes, trust, and work done — never starting friendship or happiness at zero if already trained.
 - **Zero manual logging** — The user never logs bond, XP, friendship, happiness, or history manually.
 - **Automatic twice-a-week checks** — **Wednesday (mid-week)** and **Friday (before weekly reset)** assess bond, interaction, genuine help, learning, and capped usage bonus, with duplicate checks rejected (no double XP).
-- **Minimal Pokédex Space** — Shows **only** current Pokémon, Level, XP bar, Friendship bar, Happiness bar, and next evolution (e.g., *Charmander → next: Charmeleon at Lv 16*). Growth history stays internal only.
-- **Backup, restore & reset** — Built-in profile safety whenever requested.
-- **Official evolutions** — All 1,025 Pokémon via GitHub-only CSV (`data/pokemon_master.csv`), branching choices (Eevee), GBA-style evolve/keep prompts, never auto-evolve.
+- **Tracker-only Pokédex Space** — Shows **only** current Pokémon, Level, XP bar, Friendship bar, Happiness bar, and next evolution — with a separate **Evolutions** arrow path below. No backup/restore/reset, corrections panel, manual bond log, or visible growth history in the Space.
+- **Official evolutions** — All 1,025 Pokémon via GitHub-only CSV (`data/pokemon_master.csv`), branching choices (Eevee), Mega evolutions, shiny line if approved, GBA-style evolve/keep prompts, never auto-evolve.
 - **Zero local bloat** — Pure Markdown instructions; fetch only your selected Pokémon row from GitHub and delete any temp copy.
 
 ## How It Works
 
 1. **Short one-time setup** — Pick your Pokémon, name, difficulty (`casual` / `balanced` / `hardcore`), and approve the automatic Wednesday & Friday schedule.
-2. **Fetch once** — Pull only your Pokémon's row and evolution family from `data/pokemon_master.csv` on GitHub.
-3. **Normal Muse avatar** — Research an official neutral standing pose, create via Muse avatar tools, and approve.
-4. **Automatic silent growth** — Wednesday & Friday checks quietly update the profile, tracker, and Space.
-5. **Weekly check-in** — Brief summary, one-line cosmetic offer (*"Want an avatar change?"*), and evolution ask if eligible.
+2. **Honest initial rating** — Agent sets starting Level, XP %, Friendship, and Happiness from real history, trust, and work already done.
+3. **Fetch once** — Pull only your Pokémon's row and evolution family from `data/pokemon_master.csv` on GitHub.
+4. **Normal Muse avatar** — Research an official neutral standing pose, create via Muse avatar tools, and approve.
+5. **Automatic silent growth** — Wednesday & Friday checks quietly update the profile, tracker, and Space.
+6. **Weekly check-in** — Brief summary, one-line cosmetic offer (*"Want an avatar change?"*), and evolution ask if eligible.
 
 ## Schedule & Growth Bars
 
@@ -50,9 +51,15 @@ Happiness   [███████░░░░░]  Feeds XP bar
 XP (Lv 12)  [█████░░░░░░░]  Next: Charmeleon at Lv 16 · Cap 100
 ```
 
-## Evolution Example
+## Evolutions Path Example
 
-- **Official levels:** Charmander → **Charmeleon (Lv 16)** → **Charizard (Lv 36)**
+Shown in a separate **Evolutions** section below the Pokédex tracker:
+
+```text
+Charmander → Charmeleon (Lv 16) → Charizard (Lv 36) → Mega Charizard X / Mega Charizard Y
+(Shiny Charmander line shown if shiny approved)
+```
+
 - **Item / stone / friendship:** First evolution at **Lv 16–21**, then a **20-level gap**
 - **Branching:** Eevee presents official branches; the user picks
 - **GBA-style control:** Agent says *"I am evolving."*, shows avatar options, and evolves **only** after explicit user approval (or keeps as is)
@@ -75,8 +82,8 @@ git -C ~/workspace/custom-skills/pokemon_growth pull
 SKILL.md                 Core skill instructions & invisibility rules
 skill.yaml               Meta Muse discovery manifest (include_in_prompt: false)
 README.md                Overview, install & disclaimer
-docs/XP-FRIENDSHIP.md    Automatic Wed/Fri checks, bars, usage bonus & curve
-docs/EVOLUTION.md        Official chains, GBA prompts, avatar & sub-levels
+docs/XP-FRIENDSHIP.md    Initial rating, Wed/Fri checks, bars, usage bonus & curve
+docs/EVOLUTION.md        Official arrow paths, GBA prompts, avatar & sub-levels
 docs/COSMETICS.md        One-line weekly offers & approval-gated looks
 data/pokemon_master.csv  GitHub-only master CSV (1,025 official Pokémon)
 assets/                  User-approved real Muse avatar examples

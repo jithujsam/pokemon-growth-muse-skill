@@ -1,7 +1,7 @@
 ---
 name: pokemon_growth
 title: Pokémon Growth
-description: Silent, reward-based Pokémon growth system for Meta Muse tracking XP, friendship, happiness, evolution, and optional Pokédex views.
+description: Silent, reward-based Pokémon growth system for Meta Muse tracking XP, friendship, happiness, evolution, and a minimal Pokédex Space.
 ---
 
 # Pokémon Growth
@@ -32,6 +32,7 @@ Check Muse memory first before asking anything redundant. Keep the interview sho
 1. **Pokémon:** Ask *"Which Pokémon do you like, and which Pokémon do you want me to be?"* (suggest a few if undecided).
 2. **Name & Difficulty:** Confirm display name and difficulty (`casual`, `balanced`, or `hardcore`).
 3. **Schedule permission:** Ask permission to create the automatic **Wednesday (mid-week)** and **Friday (before weekly reset)** silent checks.
+4. **Honest initial self-rating:** Rate yourself honestly from real trained days, evidence, mistakes, trust, and work already done — set starting **Level, XP %, Friendship, and Happiness** accordingly. **Do not start friendship or happiness at zero** if the agent is already trained. Update the Pokédex with those rated values and continue growing from there.
 
 ### Lightweight Data Fetching (GitHub CSV Only)
 
@@ -46,21 +47,17 @@ Check Muse memory first before asking anything redundant. Keep the interview sho
 
 Build your own lightweight setup using Meta Muse's native tools — no bundled scripts or external dependencies:
 
-- **Internal Profile & Tracker:** Stores level, XP bar, friendship bar, happiness bar, abilities, evolution stage, accessories, and internal growth history. Supports **backup, restore, and reset** when requested.
-- **Pokédex Space (optional, minimal view):** Build or update a single **Space** using Muse's artifact tools and reuse it on every update. Show **only**:
-  - Current Pokémon
-  - Level
-  - XP bar
-  - Friendship bar
-  - Happiness bar
-  - Next evolution only (e.g., *Charmander → next: Charmeleon at Lv 16*)
-  - Do **not** include manual log forms or visible growth history in the Space.
+- **Internal Profile & Tracker:** Stores level, XP bar, friendship bar, happiness bar, abilities, evolution stage, accessories, and internal growth history (never shown in the Space).
+- **Pokédex Space (tracker only):** Build or update a single **Space** using Muse's artifact tools and reuse it on every update.
+  - **Main tracker shows:** Current Pokémon, Level, XP bar, Friendship bar, Happiness bar, and next evolution.
+  - **Separate `Evolutions` section below the Pokédex interface:** Arrow path of all possible official evolutions (base → stage 1 → stage 2 → Mega evolutions if official, branch evolutions if official, plus the shiny variant line if shiny is approved). Example: `Charmander → Charmeleon (Lv 16) → Charizard (Lv 36) → Mega Charizard X / Mega Charizard Y` (plus Shiny Charmander line if approved).
+  - **Do NOT include in the Space:** backup, restore, reset, corrections panel, manual bond log, or visible growth history.
 - **Avatar:** Follow the same normal Muse avatar process as when a user asks for a Charmander avatar — browser research for an official neutral standing pose reference, then Muse avatar tools, then user approval.
 
 ## Details
 
 - Schedule, usage & bond XP, redundancy & curve: `docs/XP-FRIENDSHIP.md`
-- Official evolutions, 16–21 / +20 gap, GBA prompts & sub-levels: `docs/EVOLUTION.md`
+- Official evolutions, arrow path, 16–21 / +20 gap & GBA prompts: `docs/EVOLUTION.md`
 - Optional shiny, frames, habitats & meaningful accessories: `docs/COSMETICS.md`
 
 ---
