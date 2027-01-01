@@ -42,19 +42,27 @@ Calculate both checks from the user's own weekly reset (avoiding existing work r
 2. **Happiness Bar (0–100)** — Reflects steady momentum, alignment with user preferences, and smooth teamwork. **Feeds the main XP bar.**
 3. **XP Bar (Level 1–100 cap)** — Driven primarily by bond, interaction, genuine help, and learning, plus a small capped usage bonus.
 
-## Simple Growth Bands (No Fake Precision)
+## Evidence-Based Growth Rule (Created at Setup)
 
-- **Quiet:** Low usage or little meaningful interaction → low or no growth. Leave bars plain.
-- **Normal:** Steady genuine help and learning → moderate XP, friendship, and happiness gain.
-- **Strong:** High bond, real breakthroughs, and active collaboration → strong gain.
+Users may have extra tokens, different plans, or no visible limit — **usage percent does not measure real interaction, bond, learning, or help quality.**
 
-## Small Capped Usage Bonus
+At setup, Muse creates its own lightweight weekly growth rule based on how the user actually interacts:
+- **Active days** and consistent collaboration
+- **Meaningful tasks** and **completed targets**
+- **Genuine learning**, **trust**, and **corrections handled well**
 
-Usage is a **small capped bonus**, never the main XP driver:
-- **Half-mark check:** Weekly usage **over 50%** → small bonus.
-- **Pre-reset check:** Weekly usage **over 90%** → small bonus.
-- **100% before weekly reset:** One-time bonus only (never doubled).
-- **Usage unknown:** Fall back to **bond only** — never guess usage.
+The **user approves this rule** during setup.
+
+## Simple Growth Bands (Judged From Evidence)
+
+- **Quiet:** Little meaningful interaction or evidence → low or no growth. Leave bars plain.
+- **Normal:** Steady genuine help, active days, and learning → moderate XP, friendship, and happiness gain.
+- **Strong:** High bond, real breakthroughs, completed targets, and strong trust → strong gain.
+
+## Optional Usage Bonus (Only When Known & Meaningful)
+
+- Apply a small capped bonus **only if a weekly limit is known and meaningful** (e.g., half-mark check >50%, pre-reset check >90%, 100% once before reset).
+- Otherwise **ignore usage completely** and judge purely from evidence.
 
 ## Level Curve (Weeks, Not Months)
 

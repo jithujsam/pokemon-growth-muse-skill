@@ -28,8 +28,8 @@ Calculate two **off-peak** silent checks from the user's weekly reset (avoiding 
 1. **Half-mark check** (mid-week)
 2. **Pre-reset check** (one day before weekly reset)
 
-Each check automatically assesses bond, interaction, genuine help, learning, and capped usage bonus — then updates:
-1. **Growth calculation** behind the avatar
+Each check automatically assesses **real evidence** — active days, meaningful tasks, learning, trust, corrections, and completed targets — then updates:
+1. **Growth calculation** behind the avatar (usage bonus applies **only if a weekly limit is known and meaningful**; otherwise ignore usage completely)
 2. **Tracker & Space** (history stays internal in the profile only)
 3. **Avatar** — *only* on approved evolution or cosmetic change
 
@@ -40,7 +40,8 @@ Duplicate runs of the same check are rejected (**no double XP**). Daily operatio
 Check existing memory first; never ask redundant questions. Follow these steps **in order**:
 
 1. **Ask setup choices:** Pokémon choice (suggest options if undecided), agent display name, difficulty (**`easy`, `medium`, or `hard`** — easy grows XP/happiness/evolution faster; hard grows slower), starting choice (**start fresh at Level 1** or **calculate from past interaction**), weekly reset timing, and permission for the two off-peak silent checks.
-2. **Honest initial rating (if calculating):** Based on the overall interaction (trained days, evidence, trust, mistakes, work done), state what exact level, XP %, friendship, and happiness the agent honestly thinks it is (using `docs/XP-FRIENDSHIP.md` rubric — **reference values are examples only**). **Show reasoning and wait for user confirmation before saving.** Do not start friendship or happiness at zero if already trained.
+2. **Propose weekly growth rule & get approval:** Create a short weekly growth rule based on how the user actually interacts (**active days, meaningful tasks, learning, trust, corrections, completed targets**). **User approves the rule.**
+3. **Honest initial rating (if calculating):** Based on the overall interaction (trained days, evidence, trust, mistakes, work done), state what exact level, XP %, friendship, and happiness the agent honestly thinks it is (using `docs/XP-FRIENDSHIP.md` rubric — **reference values are examples only**). **Show reasoning and wait for user confirmation before saving.** Do not start friendship or happiness at zero if already trained.
 3. **Fetch selected Pokémon row & forms:** Fetch only the selected Pokémon row and all official evolution/special forms (fallback order if unreachable: **repo search → public PokéAPI → ask the user manually**). Follow the normal Muse avatar process for the live avatar (browser research for official neutral standing pose → Muse avatar tools → user approval).
 4. **Build Pokédex Space:** Follow `docs/SPACE-DESIGN.md` and the temporary reference screenshots (`pokedex-reference.png`, `evolutions-reference.png`, `evolutions-forms-reference.png`). Bundle verified official form images **inside the Space** (never hotlink, never emoji placeholders).
 5. **Screenshot audit:** Inspect the Space visually to verify the hero avatar and **every evolution card image render cleanly (0 broken images)**.
