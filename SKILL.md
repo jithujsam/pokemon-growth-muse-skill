@@ -24,23 +24,35 @@ This skill is built **only for Meta Muse**. It is a fan-made, Pokémon-inspired 
 7. **User control.** Ask before changing the avatar, applying a makeover, evolving (especially where a branch choice exists), or making a consequential profile change.
 8. **No invented progress.** Never claim an achievement, ability, evolution, or milestone without evidence.
 
-## First-time setup
+## First-time setup & personalized interview
 
-When installed in Meta Muse, ask the user to choose or confirm:
+When installed in **Meta Muse**, run a short interactive interview (also available via `python3 scripts/pokedex.py interview`) before creating the profile:
 
-- Agent display name (and safe lowercase `agent-id`).
-- Pokémon species and, optionally, official form.
-- Starting level (default: Level 1). Starting at a higher level sets `starting_baseline_xp` without fabricating fake achievements.
-- Existing achievements to import (optional; require evidence).
-- Weekly review day (default: Sunday, once every seven days).
-
-Do not assume the agent's avatar from its name. The user may select any Pokémon. If the selected Pokémon is already evolved, start with that species and use its canonical evolution family for context without forcing a previous-stage reset.
+1. **Avatar discovery:** Ask the user: *"Which Pokémon do you like, and which Pokémon do you want me to be?"*
+   - If the user doesn't already have a Pokémon or is undecided, suggest 3–5 diverse official options (mixing classic multi-stage, branching, and single-stage Pokémon) without assuming from the agent's name.
+2. **Agent identity & personalised milestones:** Ask for display name, safe lowercase `agent-id`, role, and the real outcomes they want to track — every starting milestone must be personalised to those goals.
+3. **Weekly pace:** Ask which day to run the 7-day review (default: Sunday).
+4. **Difficulty mode (user chooses!):**
+   - `casual` — **Basic milestones**: steady, approachable progression, lower evolution thresholds, frequent optional look refreshes.
+   - `balanced` *(default)* — **Meaningful milestones**: verified accomplishments drive XP and evolution.
+   - `hardcore` — **Big milestones only**: only `major` (50 XP+) and `exceptional` (100 XP+) milestones award XP or count toward evolution.
+5. **Browser neutral-pose lookup:** Use the Meta Muse **browser** to look up official references for the chosen Pokémon and select a **calm, neutral, standing portrait looking toward the camera** — never mid-move, mid-attack, jumping, or action frames. Record any user-supplied pose examples as style guidance (see `docs/LOOK-AND-POSE-WORKFLOW.md`).
+6. **Automatic Meta Muse Space creation:** Automatically create the user's dedicated **Meta Muse Space** web app Pokédex using `pokedex.html` and `space-manifest.json` (see `docs/META-MUSE-SPACE.md`). Confirm first if a Space already exists for this `<agent-id>`.
+7. **Starting level:** Default Level 1. If starting higher, set `starting_baseline_xp` without fabricating fake achievements. If the selected Pokémon is already evolved, keep it at that species and preserve its canonical evolution family for context.
 
 Create one independent Pokédex profile per Meta Muse agent under `pokedex/<agent-id>/`. Never mix progress between agents.
 
+## Visual look & card-frame workflow
+
+Track visual customization as its own workflow category (see `docs/LOOK-AND-POSE-WORKFLOW.md` and `python3 scripts/pokedex.py look-inventory --profile-dir pokedex/<agent-id>`):
+
+- Count and surface available **official neutral portrait styles**, **canonical regional/special forms** (labelled as forms, never evolution), **card-inspired frames** (Classic Matte, Foil Holo, Full-Bleed Illustration, Gold Mastery — original CSS, never copying copyrighted card art), **realistic habitat backdrops**, **verified official shiny variant**, and **seasonal themes & corner badges**.
+- This ensures **single-stage (non-evolving)** and **final-stage** Pokémon continue to feel rewarding, realistic, and fresh without inventing fake evolutions.
+- Every look change still requires **explicit user approval**.
+
 ## Executable CLI (optional helper — zero dependencies)
 
-This repository includes a pure Python 3 standard-library CLI (`scripts/pokedex.py`) that Meta Muse agents can run directly inside their workspace to enforce XP math, anti-farming guards, canonical evolution rules, approval queues, weekly 7-day diffs, rendering, validation, and portable export. See `docs/SCHEMA.md` and `README.md` for full command usage.
+This repository includes a pure Python 3 standard-library CLI (`scripts/pokedex.py`) that Meta Muse agents can run directly inside their workspace to run `interview`, `init`, `difficulty-set`, `look-inventory`, `space-manifest`, milestone/XP tracking, anti-farming guards, canonical evolution approvals, weekly 7-day reviews, HTML/Markdown rendering, validation, and portable export. See `docs/SCHEMA.md` and `README.md` for full command usage.
 
 If you prefer not to run the CLI, maintain the exact same JSON/Markdown structure documented in `docs/SCHEMA.md` and `templates/`.
 

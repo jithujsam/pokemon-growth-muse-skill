@@ -14,9 +14,12 @@ from typing import Any
 
 from pokedex_core import (
     _agent_paths,
+    build_space_manifest,
     check_evolution_eligibility,
+    compute_look_inventory,
     load_agent,
     load_species_catalog,
+    save_json,
 )
 
 TYPE_COLORS = {
@@ -328,18 +331,47 @@ def render_pokedex_html(profile: dict[str, Any], achievements: dict[str, Any], w
             f'<span>Official artwork pending verification</span></div>'
         )
 
-    shiny_toggle_html = ""
-    if shiny_url:
-        shiny_label = "Official Shiny Active" if is_shiny_active else "Preview Official Shiny"
+    look_inv = compute_look_inventory(profile)
+    diff_mode = prog.get("difficulty_mode", "balanced").upper()
+    diff_badge_html = f'<span class="diff-pill diff-{_e(prog.get("difficulty_mode", "balanced"))}">{_e(diff_mode)}</span>'
+
+    # Portrait switcher (neutral standing official portraits + official shiny preview when verified)
+    portraits = look_inv.get("portrait_styles", [])
+    if len(portraits) > 1:
+        btns = []
+        for idx, pt in enumerate(portraits):
+            is_on = (is_shiny_active and pt.get("is_shiny")) or (not is_shiny_active and idx == 0)
+            short = "✨ Shiny" if pt.get("is_shiny") else ("HOME 3D" if "home" in pt.get("id", "") else "Official")
+            btns.append(
+                f'<button type="button" class="var-btn {"is-on" if is_on else ""}" '
+                f'data-src="{_e(pt["url"])}" data-label="{_e(pt["label"])}">{_e(short)}</button>'
+            )
+        note_text = "Official Shiny Active" if is_shiny_active else "Neutral standing pose · Approval required to save changes"
         shiny_toggle_html = (
-            f'<div class="variant-switch" role="group" aria-label="Official artwork variant">'
-            f'<button type="button" class="var-btn {"is-on" if not is_shiny_active else ""}" '
-            f'data-src="{_e(std_url)}" data-label="Standard Official Artwork">Standard</button>'
-            f'<button type="button" class="var-btn {"is-on" if is_shiny_active else ""}" '
-            f'data-src="{_e(shiny_url)}" data-label="Official Shiny (Pokémon HOME)">&#10024; Shiny</button>'
-            f'<span class="var-note">{_e(shiny_label if is_shiny_active else "Approval required to save shiny")}</span>'
+            f'<div class="variant-switch" role="group" aria-label="Neutral official portrait styles">'
+            f'{"".join(btns)}'
+            f'<span class="var-note">{_e(note_text)}</span>'
             f'</div>'
         )
+    else:
+        shiny_toggle_html = '<div class="variant-switch"><span class="var-note">Calm standing portrait · Approval required to change</span></div>'
+
+    lc = look_inv["counts"]
+    look_studio_html = (
+        f'<div class="look-stats">'
+        f'<div class="look-stat"><strong>{lc["official_portrait_styles"]}</strong><span>Neutral Portraits</span></div>'
+        f'<div class="look-stat"><strong>{lc["canonical_forms_including_standard"]}</strong><span>Canonical Forms</span></div>'
+        f'<div class="look-stat"><strong>{lc["card_inspired_frames"]}</strong><span>Card Frames</span></div>'
+        f'<div class="look-stat"><strong>{lc["environment_backdrops"]}</strong><span>Backdrops</span></div>'
+        f'<div class="look-stat"><strong>{lc["official_shiny_variants"]}</strong><span>Official Shiny</span></div>'
+        f'<div class="look-stat"><strong>{lc["total_visual_options"]}</strong><span>Total Options</span></div>'
+        f'</div>'
+        + (
+            f'<div class="evo-callout is-final" style="margin-top:12px">{_e(look_inv["single_stage_note"])}</div>'
+            if look_inv.get("single_stage_note")
+            else '<p class="muted" style="margin:10px 0 0">Card-inspired frames and habitat backdrops rotate strictly as optional cosmetic layers without modifying the official standing Pokémon artwork.</p>'
+        )
+    )
 
     # Evolution chain nodes
     evo_stages_html = []
@@ -591,8 +623,23 @@ def render_pokedex_html(profile: dict[str, Any], achievements: dict[str, Any], w
   }}
   .art-stage.bg-sunrise-lab {{ background: linear-gradient(160deg, #fff3e0 0%, #ffd8b5 100%); }}
   .art-stage.bg-starlit-route {{ background: radial-gradient(circle at 50% 35%, #2b3a67 0%, #161d36 100%); color: #f8fafc; }}
+  .art-stage.bg-coastal-mist {{ background: linear-gradient(180deg, #dbeafe 0%, #bae6fd 60%, #7dd3fc 100%); }}
+  .art-stage.bg-meadow-daylight {{ background: linear-gradient(180deg, #e0f2fe 0%, #ecfccb 65%, #bbf7d0 100%); }}
   .art-stage.frame-classic-dex {{ box-shadow: inset 0 0 0 6px #cc2936; }}
   .art-stage.frame-holo {{ box-shadow: 0 0 0 4px #a855f7, 0 0 22px rgba(99, 102, 241, 0.35); }}
+  .art-stage.frame-card-classic {{ border: 8px solid #eab308; box-shadow: inset 0 0 0 2px #92400e, 0 8px 20px rgba(15, 23, 42, 0.16); }}
+  .art-stage.frame-card-holo {{ border: 8px solid #94a3b8; box-shadow: inset 0 0 0 2px #ffffff, 0 0 24px rgba(56, 189, 248, 0.45); }}
+  .art-stage.frame-card-illustration {{ border: 4px solid #334155; box-shadow: 0 12px 26px rgba(15, 23, 42, 0.22); }}
+  .art-stage.frame-card-gold {{ border: 8px solid #d4a017; box-shadow: inset 0 0 0 2px #fef08a, 0 0 26px rgba(212, 160, 23, 0.45); }}
+  .dex-shell.theme-autumn-ember {{ background: #fdf6ec; }}
+  .diff-pill {{ font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; padding: 2px 9px; border-radius: 999px; border: 1.5px solid currentColor; }}
+  .diff-casual {{ color: #047857; background: #d1fae5; }}
+  .diff-balanced {{ color: #1d4ed8; background: #dbeafe; }}
+  .diff-hardcore {{ color: #b91c1c; background: #fee2e2; }}
+  .look-stats {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 10px; margin-top: 8px; }}
+  .look-stat {{ background: #f8fafc; border: 2px solid var(--dex-line); border-radius: 12px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 2px; }}
+  .look-stat strong {{ font-size: 1.35rem; color: var(--dex-ink); }}
+  .look-stat span {{ font-size: 0.72rem; color: var(--dex-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }}
   .art-stage.fx-sparkle::after {{
     content: "✦"; position: absolute; top: 12px; right: 14px; font-size: 1.4rem;
     color: var(--accent); animation: pulse 2.2s ease-in-out infinite;
@@ -717,7 +764,7 @@ def render_pokedex_html(profile: dict[str, Any], achievements: dict[str, Any], w
 
       <div class="level-box">
         <div class="level-top">
-          <span class="lvl-big">Lv. {int(prog["level"])}</span>
+          <span class="lvl-big">Lv. {int(prog["level"])} {diff_badge_html}</span>
           <span class="xp-total">{int(prog["total_xp"])} Total XP</span>
         </div>
         <div class="progress-wrap" role="progressbar" aria-label="Next level XP progress" aria-valuenow="{prog.get('next_level_progress_percent', 0)}" aria-valuemin="0" aria-valuemax="100">
@@ -731,7 +778,7 @@ def render_pokedex_html(profile: dict[str, Any], achievements: dict[str, Any], w
 
       <p class="art-credit">
         Artwork source: <a href="{_e(avatar.get('official_page_url') or '#')}" target="_blank" rel="noopener noreferrer">{_e(avatar.get("artwork_source_name") or "Official reference")}</a>
-        (accessed {_e(avatar.get("accessed_date") or "N/A")}) · No copyrighted images bundled.
+        (accessed {_e(avatar.get("accessed_date") or "N/A")}) · Neutral standing pose · No copyrighted images bundled.
       </p>
     </div>
   </section>
@@ -743,7 +790,7 @@ def render_pokedex_html(profile: dict[str, Any], achievements: dict[str, Any], w
   </section>
 
   <section class="section" aria-label="Active Milestones">
-    <div class="sec-head"><h2>Featured Active Milestones</h2><span class="muted">Evidence-first · No arbitrary percentages</span></div>
+    <div class="sec-head"><h2>Featured Active Milestones</h2><span class="muted">Evidence-first · Difficulty: {_e(diff_mode)}</span></div>
     {active_html}
   </section>
 
@@ -764,6 +811,11 @@ def render_pokedex_html(profile: dict[str, Any], achievements: dict[str, Any], w
   <section class="section" aria-label="Demonstrated Abilities">
     <div class="sec-head"><h2>Demonstrated Abilities</h2><span class="muted">Recorded from real tool &amp; project evidence</span></div>
     <div class="ab-grid">{ab_html}</div>
+  </section>
+
+  <section class="section" aria-label="Visual Look and Card Studio">
+    <div class="sec-head"><h2>Visual Look &amp; Card-Frame Workflow</h2><span class="muted">Standing neutral portrait · Card-inspired optional looks</span></div>
+    {look_studio_html}
   </section>
 
   <section class="section" aria-label="Badges and Cosmetics">
@@ -809,14 +861,17 @@ def render_pokedex_html(profile: dict[str, Any], achievements: dict[str, Any], w
 
 
 def write_all_views(agent_dir: Path) -> dict[str, Path]:
-    """Generate and write pokedex.md, weekly-log.md, and pokedex.html for an agent."""
+    """Generate and write pokedex.md, weekly-log.md, pokedex.html, and space-manifest.json for an agent."""
     profile, achievements, weekly_reviews = load_agent(agent_dir)
     paths = _agent_paths(agent_dir)
     paths["pokedex_md"].write_text(render_pokedex_md(profile, achievements, weekly_reviews), encoding="utf-8")
     paths["weekly_log_md"].write_text(render_weekly_log_md(weekly_reviews), encoding="utf-8")
     paths["pokedex_html"].write_text(render_pokedex_html(profile, achievements, weekly_reviews), encoding="utf-8")
+    space_manifest_path = agent_dir / "space-manifest.json"
+    save_json(space_manifest_path, build_space_manifest(profile))
     return {
         "pokedex_md": paths["pokedex_md"],
         "weekly_log_md": paths["weekly_log_md"],
         "pokedex_html": paths["pokedex_html"],
+        "space_manifest": space_manifest_path,
     }

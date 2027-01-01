@@ -8,14 +8,16 @@ Give any Meta Muse agent — regardless of role, personality, name, or Pokémon 
 
 ## Features
 
+- **Avatar discovery & neutral standing pose rubric** — Asks *"Which Pokémon do you like, and which Pokémon do you want me to be?"* (suggests options if undecided) and uses the Meta Muse browser to pick calm, standing, camera-facing official portraits — never mid-move or action shots.
+- **Automatic Meta Muse Space Pokédex** — Scaffolds a self-contained Pokédex web app (`pokedex.html` + `space-manifest.json`) ready to launch as a **Meta Muse Space** on install.
+- **Personalised interview & difficulty modes** — Choose `casual` (basic milestones), `balanced` (default), or `hardcore` (big milestones only) to tailor XP eligibility and evolution thresholds.
+- **Visual Look & Card-Frame Workflow** — Tracks neutral official portrait styles, canonical forms, card-inspired frames (Matte, Holo, Illustration, Gold Mastery), realistic habitat backdrops, seasonal themes, and verified official shiny variants — keeping even single-stage (non-evolving) Pokémon fresh and rewarding.
 - **Independent Pokédex profiles** — One isolated `pokedex/<agent-id>/` directory per Meta Muse agent. Zero hardcoded agent names or assumptions.
-- **Any official Pokémon** — Supports linear chains (Charmander), friendship & regional branches (Pikachu → Raichu / Alolan Raichu), multi-branch chains (Eevee), already-evolved starts (Charizard), non-evolving Pokémon (Lapras with prestige mastery milestones), and custom verified species JSON.
+- **Any official Pokémon** — Supports linear chains (Charmander), friendship & regional branches (Pikachu → Raichu / Alolan Raichu), multi-branch chains (Eevee), already-evolved starts (Charizard), non-evolving Pokémon (Lapras), and custom verified species JSON.
 - **Evidence-first XP & anti-farming** — XP is awarded only on completed/verified accomplishments with evidence. Duplicate `dedup_key` fingerprints, zero/negative XP, and arbitrary percentages are rejected.
-- **Approval-gated evolution & cosmetics** — Evolution never happens automatically, and optional makeovers (frames, backdrops, themes, badges, sparkles, verified official shiny previews) always require explicit user approval.
+- **Approval-gated evolution & cosmetics** — Evolution and optional makeovers always require explicit user approval.
 - **Honest 7-day weekly reviews** — Summarises only the past seven days. If nothing meaningful happened, says so plainly without manufacturing XP.
-- **Game-inspired visual Pokédex** — Zero-dependency generator creates `pokedex.md`, `weekly-log.md`, and a self-contained `pokedex.html` linking official artwork URLs with an offline neutral Pokéball fallback.
-- **Portable exports** — Single-file JSON backup bundle with SHA-256 checksum verification (`export` / `verify-export`).
-- **Zero external dependencies** — Runs purely on Python 3 standard library.
+- **Portable exports & zero dependencies** — SHA-256 verified JSON export bundle (`export` / `verify-export`), running purely on Python 3 standard library.
 
 ## Installation (Meta Muse)
 
@@ -103,11 +105,30 @@ Open either `pokedex.html` in a browser to see the rendered Pokédex interface.
 ## Documentation
 
 - [`SKILL.md`](SKILL.md) — Meta Muse skill instructions (source of truth)
+- [`docs/META-MUSE-SPACE.md`](docs/META-MUSE-SPACE.md) — Automatic Meta Muse Space Pokédex web app setup & sync
+- [`docs/LOOK-AND-POSE-WORKFLOW.md`](docs/LOOK-AND-POSE-WORKFLOW.md) — Calm standing pose rubric, browser search & card-inspired look workflow
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Architecture, `SKILL.md` review notes, and improvements
-- [`docs/SCHEMA.md`](docs/SCHEMA.md) — Complete JSON schema specification (`1.0.0`)
+- [`docs/SCHEMA.md`](docs/SCHEMA.md) — Complete JSON schema specification
 - [`docs/ARTWORK-INTEGRITY.md`](docs/ARTWORK-INTEGRITY.md) — Official artwork & shiny verification rules
 - [`docs/EVOLUTION-GUIDE.md`](docs/EVOLUTION-GUIDE.md) — Canonical evolutions, branching, evolved starts, non-evolving mastery & custom species
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — Contribution rules & checklist
+
+### Extra v1.1.0 Commands
+
+```bash
+# View onboarding interview prompts (asks Pokémon preference, goals, difficulty & pose style)
+python3 scripts/pokedex.py interview
+
+# Inspect all neutral portrait styles, forms, card-inspired frames & backdrops for an agent
+python3 scripts/pokedex.py look-inventory --profile-dir pokedex/ember
+
+# Emit Meta Muse Space web app manifest
+python3 scripts/pokedex.py space-manifest --profile-dir pokedex/ember
+
+# Change progression difficulty (requires explicit user approval)
+python3 scripts/pokedex.py difficulty-set --profile-dir pokedex/ember \
+  --mode hardcore --approved-by "Trainer Name"
+```
 
 ## Running Tests
 

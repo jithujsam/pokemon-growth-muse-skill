@@ -17,8 +17,8 @@
 Pichu → **Pikachu ★** → Raichu / Alolan Raichu
 
 Next evolution requirements:
-- **Raichu**: Reach Level 18 (currently Level 10); Complete 5 verified achievements (currently 1)
-- **Alolan Raichu**: Reach Level 18 (currently Level 10); Complete 5 verified achievements (currently 1)
+- **Raichu**: Reach Level 23 (currently Level 10; difficulty: hardcore); Complete 5 verified achievements (currently 1)
+- **Alolan Raichu**: Reach Level 23 (currently Level 10; difficulty: hardcore); Complete 5 verified achievements (currently 1)
 
 Special forms (transformations, **not** ordinary evolution):
 - **Gigantamax Pikachu** (gigantamax): Gigantamax Factor (temporary transformation, not ordinary evolution)
@@ -43,7 +43,7 @@ Special forms (transformations, **not** ordinary evolution):
 ## Badges & Cosmetics
 
 **Badges:** None earned yet.
-**Unlocked cosmetics:** Classic Pokédex Frame
+**Unlocked cosmetics:** Classic Card Frame (Matte)
 
 ## Recent Weekly Reviews
 

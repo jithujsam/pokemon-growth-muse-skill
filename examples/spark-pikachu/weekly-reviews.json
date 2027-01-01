@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "agent_id": "spark-pikachu",
   "reviews": [
     {
@@ -38,37 +38,39 @@
       "evolution_check": {
         "eligible": false,
         "can_evolve": true,
+        "difficulty_mode": "hardcore",
         "options": [],
         "is_branching": true,
         "blockers": [
           {
             "to": "Raichu",
             "missing": [
-              "Reach Level 18 (currently Level 10)",
+              "Reach Level 23 (currently Level 10; difficulty: hardcore)",
               "Complete 5 verified achievements (currently 1)"
             ]
           },
           {
             "to": "Alolan Raichu",
             "missing": [
-              "Reach Level 18 (currently Level 10)",
+              "Reach Level 23 (currently Level 10; difficulty: hardcore)",
               "Complete 5 verified achievements (currently 1)"
             ]
           }
         ],
         "completed_achievements": 1,
+        "major_achievements": 1,
         "distinct_categories": [
           "Reliability and quality"
         ],
         "requires_user_approval": true
       },
       "makeover_suggestion": {
-        "id": "cos-frame-field-dex",
-        "name": "Classic Pokédex Frame",
-        "kind": "background_frame",
-        "description": "Soft warm-red bezel frame around the profile card inspired by handheld Pokédex screens.",
+        "id": "cos-card-classic-matte",
+        "name": "Classic Card Frame (Matte)",
+        "kind": "card_frame",
+        "description": "Original collectible-card-inspired matte border with clean type header bar and Dex stats footer. Inspired by classic trading cards without copying copyrighted card art.",
         "visual_layer": "frame",
-        "css_class": "frame-classic-dex",
+        "css_class": "frame-card-classic",
         "badge_label": null,
         "preserves_base_artwork": true,
         "counts_as_capability_growth": false,
@@ -99,25 +101,27 @@
       "evolution_check": {
         "eligible": false,
         "can_evolve": true,
+        "difficulty_mode": "hardcore",
         "options": [],
         "is_branching": true,
         "blockers": [
           {
             "to": "Raichu",
             "missing": [
-              "Reach Level 18 (currently Level 10)",
+              "Reach Level 23 (currently Level 10; difficulty: hardcore)",
               "Complete 5 verified achievements (currently 1)"
             ]
           },
           {
             "to": "Alolan Raichu",
             "missing": [
-              "Reach Level 18 (currently Level 10)",
+              "Reach Level 23 (currently Level 10; difficulty: hardcore)",
               "Complete 5 verified achievements (currently 1)"
             ]
           }
         ],
         "completed_achievements": 1,
+        "major_achievements": 1,
         "distinct_categories": [
           "Reliability and quality"
         ],
@@ -127,7 +131,7 @@
         "id": "cos-bg-starlit-route",
         "name": "Starlit Route Backdrop",
         "kind": "background",
-        "description": "Deep twilight sky backdrop with soft pixel-style starlight behind the unmodified official artwork.",
+        "description": "Deep twilight sky backdrop with soft starlight behind the unmodified official Pokémon artwork.",
         "visual_layer": "backdrop",
         "css_class": "bg-starlit-route",
         "badge_label": null,

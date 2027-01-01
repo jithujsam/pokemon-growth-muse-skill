@@ -1,0 +1,130 @@
+{
+  "config_version": "1.1.0",
+  "platform": "Meta Muse",
+  "avatar_discovery": {
+    "prompt": "Which Pokémon do you like, and which Pokémon do you want me to be?",
+    "allow_agent_suggestions": true,
+    "suggestion_rule": "If the user is undecided, offer 3–5 diverse official Pokémon options matching their vibe or goals (including a mix of classic multi-stage, branching, and single-stage Pokémon) without assuming from the agent's name.",
+    "browser_lookup_required": true,
+    "preferred_sources": [
+      "https://www.pokemon.com/us/pokedex/",
+      "https://bulbapedia.bulbagarden.net/",
+      "https://pokeapi.co/"
+    ],
+    "pose_rubric": {
+      "required_pose": "standing_neutral_camera_facing",
+      "accept": [
+        "Calm standing or resting neutral posture",
+        "Front-facing or gentle three-quarter view looking toward the camera",
+        "Full body clearly framed with clean silhouette and recognisable markings",
+        "Official artwork or official Pokémon HOME neutral render"
+      ],
+      "reject": [
+        "Mid-move, mid-attack, or projectile/energy-blast poses",
+        "Jumping, dodging, tumbling, or extreme mid-air action frames",
+        "Motion blur, heavy dramatic lighting that obscures official colours, or cropped limbs",
+        "Fan-made redesigns, altered proportions, or invented anatomy"
+      ],
+      "user_examples_note": "If the user supplies reference pose examples, record them as style guidance while keeping the avatar strictly faithful to the official Pokémon design."
+    }
+  },
+  "difficulty_modes": {
+    "casual": {
+      "label": "Casual (Basic Milestones)",
+      "description": "Steady, approachable progress. Smaller verified accomplishments count toward XP and evolution, with frequent optional look refreshes.",
+      "allowed_xp_tiers": ["small", "significant", "major", "exceptional"],
+      "min_level_multiplier": 0.6,
+      "min_achievements_for_evolution": 2,
+      "require_major_for_evolution": false,
+      "look_refresh_milestone_interval": 1
+    },
+    "balanced": {
+      "label": "Balanced (Default)",
+      "description": "Meaningful verified accomplishments drive XP and evolution. Routine noise never counts.",
+      "allowed_xp_tiers": ["small", "significant", "major", "exceptional"],
+      "min_level_multiplier": 1.0,
+      "min_achievements_for_evolution": 3,
+      "require_major_for_evolution": false,
+      "look_refresh_milestone_interval": 2
+    },
+    "hardcore": {
+      "label": "Hardcore (Big Milestones Only)",
+      "description": "Only major and exceptional high-impact verified milestones award XP or count toward evolution. Slow, deeply rewarding mastery.",
+      "allowed_xp_tiers": ["major", "exceptional"],
+      "min_level_multiplier": 1.25,
+      "min_achievements_for_evolution": 5,
+      "require_major_for_evolution": true,
+      "look_refresh_milestone_interval": 2
+    }
+  },
+  "onboarding_interview": [
+    {
+      "id": "pokemon_choice",
+      "question": "Which Pokémon do you like, and which Pokémon do you want me to be?",
+      "notes": "Offer suggestions if the user is unsure or doesn't already have a Pokémon avatar."
+    },
+    {
+      "id": "agent_identity",
+      "question": "What display name and main role/focus should appear on this Pokédex?",
+      "notes": "Used to personalize every milestone category and avoid generic cookie-cutter targets."
+    },
+    {
+      "id": "tracking_preferences",
+      "question": "What kinds of real outcomes matter most to you, and which day should I run your weekly review?",
+      "notes": "Generates personalised starting milestones grounded in the user's actual goals."
+    },
+    {
+      "id": "difficulty_mode",
+      "question": "How hard should progression and evolution be: Casual (basic milestones), Balanced (default), or Hardcore (big milestones only)?",
+      "notes": "Directly sets allowed XP tiers, evolution thresholds, and look-refresh cadence."
+    },
+    {
+      "id": "look_and_space",
+      "question": "I will search official sources for a calm, standing, camera-facing portrait and create your Pokédex Meta Muse Space. Do you have any preferred pose examples, card-style frame inspirations, or starting theme?",
+      "notes": "Honors pose rubric and lets single-stage or final-stage Pokémon plan a rich visual collection from day one."
+    }
+  ],
+  "visual_look_workflow": {
+    "description": "Gives every Pokémon — especially single-stage (non-evolving) and final-stage species — a rewarding, realistic look-change journey inspired by official forms, neutral portraits, and classic collectible card framing, without altering species anatomy or inventing fake evolutions.",
+    "categories": [
+      {
+        "id": "official_portrait_styles",
+        "label": "Official Neutral Portrait Styles",
+        "description": "Switch between verified calm, standing official sources (e.g., official pokemon.com Pokédex portrait, Pokémon HOME neutral 3D render, official classic sprite view)."
+      },
+      {
+        "id": "canonical_forms",
+        "label": "Canonical Special & Regional Forms",
+        "description": "Track official Regional, Mega, Gigantamax, or alternate forms clearly labelled as forms/transformations — never ordinary evolution."
+      },
+      {
+        "id": "card_inspired_frames",
+        "label": "Collectible Card-Inspired Frames",
+        "description": "Original CSS border/finish styles inspired by trading card rarities (Classic Matte, Cosmos Holo, Illustration Full-Art Frame, Gold Mastery Border). Never copies copyrighted card artwork or logos."
+      },
+      {
+        "id": "environment_backdrops",
+        "label": "Realistic Habitat Backdrops",
+        "description": "Subtle lighting and environmental scenes placed behind the unmodified neutral standing Pokémon so it feels alive and grounded."
+      },
+      {
+        "id": "official_shiny",
+        "label": "Verified Official Shiny Variant",
+        "description": "Switches strictly to the species' verified official Pokémon HOME shiny render after user approval."
+      },
+      {
+        "id": "seasonal_and_badges",
+        "label": "Seasonal Themes & Corner Badges",
+        "description": "Lightweight UI accents, seasonal palettes, and collectible corner badge chips kept cleanly outside the Pokémon's silhouette."
+      }
+    ]
+  },
+  "muse_space": {
+    "auto_create_on_install": true,
+    "space_type": "pokedex_web_app",
+    "default_title_pattern": "{agent_name}'s Pokédex — {species}",
+    "entry_template": "pokedex.html",
+    "sync_files": ["profile.json", "achievements.json", "weekly-reviews.json"],
+    "requires_safe_confirmation_if_existing": true
+  }
+}

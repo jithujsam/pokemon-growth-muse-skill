@@ -1,0 +1,19 @@
+{
+  "manifest_version": "1.1.0",
+  "platform": "Meta Muse",
+  "space_type": "pokedex_web_app",
+  "auto_create_on_install": true,
+  "title": "Harbor's Pokédex — Lapras",
+  "agent_id": "harbor-lapras",
+  "species": "Lapras",
+  "dex_number": 131,
+  "entry_file": "pokedex.html",
+  "sync_files": [
+    "profile.json",
+    "achievements.json",
+    "weekly-reviews.json"
+  ],
+  "pose_policy": "standing_neutral_camera_facing",
+  "difficulty_mode": "casual",
+  "requires_safe_confirmation_if_existing": true
+}

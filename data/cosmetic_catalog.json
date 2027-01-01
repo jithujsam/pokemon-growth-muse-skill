@@ -1,25 +1,68 @@
 {
-  "catalog_version": "1.0.0",
+  "catalog_version": "1.1.0",
   "rules": {
     "optional_only": true,
     "requires_user_approval": true,
     "preserves_base_artwork": true,
-    "counts_as_capability_growth": false
+    "counts_as_capability_growth": false,
+    "pose_rule": "Standing neutral portrait facing the camera — never mid-move or action poses."
   },
   "items": [
     {
       "id": "cos-official-shiny",
       "name": "Official Shiny Palette",
       "kind": "shiny_variant",
+      "workflow_category": "official_shiny",
       "description": "Switches the displayed official artwork layer to the species' verified official shiny colouration (Pokémon HOME reference). Standard official artwork remains available as the default.",
       "visual_layer": "avatar_variant",
       "requires_verified_shiny": true,
       "min_completed_achievements": 1
     },
     {
+      "id": "cos-card-classic-matte",
+      "name": "Classic Card Frame (Matte)",
+      "kind": "card_frame",
+      "workflow_category": "card_inspired_frames",
+      "description": "Original collectible-card-inspired matte border with clean type header bar and Dex stats footer. Inspired by classic trading cards without copying copyrighted card art.",
+      "visual_layer": "frame",
+      "css_class": "frame-card-classic",
+      "min_completed_achievements": 0
+    },
+    {
+      "id": "cos-card-holo-foil",
+      "name": "Foil Holo Card Border",
+      "kind": "card_frame",
+      "workflow_category": "card_inspired_frames",
+      "description": "Subtle diagonal holographic shimmer framing the unmodified neutral standing Pokémon portrait.",
+      "visual_layer": "frame",
+      "css_class": "frame-card-holo",
+      "min_completed_achievements": 2
+    },
+    {
+      "id": "cos-card-illustration-rare",
+      "name": "Full-Bleed Illustration Frame",
+      "kind": "card_frame",
+      "workflow_category": "card_inspired_frames",
+      "description": "Edge-to-edge habitat showcase frame giving single-stage and final-stage Pokémon a premium collector-card look.",
+      "visual_layer": "frame",
+      "css_class": "frame-card-illustration",
+      "min_completed_achievements": 3
+    },
+    {
+      "id": "cos-card-gold-mastery",
+      "name": "Gold Mastery Border",
+      "kind": "card_frame",
+      "workflow_category": "card_inspired_frames",
+      "description": "Prestigious metallic gold border reserved for major mastery milestones — especially rewarding for Pokémon that do not evolve.",
+      "visual_layer": "frame",
+      "css_class": "frame-card-gold",
+      "min_completed_achievements": 5
+    },
+    {
       "id": "cos-frame-field-dex",
       "name": "Classic Pokédex Frame",
       "kind": "background_frame",
+      "workflow_category": "card_inspired_frames",
       "description": "Soft warm-red bezel frame around the profile card inspired by handheld Pokédex screens.",
       "visual_layer": "frame",
       "css_class": "frame-classic-dex"
@@ -28,6 +71,7 @@
       "id": "cos-frame-research-holo",
       "name": "Research Archive Holo Border",
       "kind": "background_frame",
+      "workflow_category": "card_inspired_frames",
       "description": "Subtle prismatic sheen around the card border to celebrate a completed research or discovery milestone.",
       "visual_layer": "frame",
       "css_class": "frame-holo"
@@ -36,7 +80,8 @@
       "id": "cos-bg-sunrise-lab",
       "name": "Sunrise Lab Backdrop",
       "kind": "background",
-      "description": "Warm sunrise gradient backdrop behind the unmodified official Pokémon artwork.",
+      "workflow_category": "environment_backdrops",
+      "description": "Warm sunrise gradient habitat backdrop behind the unmodified neutral standing Pokémon.",
       "visual_layer": "backdrop",
       "css_class": "bg-sunrise-lab"
     },
@@ -44,30 +89,70 @@
       "id": "cos-bg-starlit-route",
       "name": "Starlit Route Backdrop",
       "kind": "background",
-      "description": "Deep twilight sky backdrop with soft pixel-style starlight behind the unmodified official artwork.",
+      "workflow_category": "environment_backdrops",
+      "description": "Deep twilight sky backdrop with soft starlight behind the unmodified official Pokémon artwork.",
       "visual_layer": "backdrop",
       "css_class": "bg-starlit-route"
+    },
+    {
+      "id": "cos-bg-coastal-mist",
+      "name": "Coastal Mist Backdrop",
+      "kind": "background",
+      "workflow_category": "environment_backdrops",
+      "description": "Calm seaside horizon backdrop ideal for serene, standing Water/Ice or explorer portraits.",
+      "visual_layer": "backdrop",
+      "css_class": "bg-coastal-mist"
+    },
+    {
+      "id": "cos-bg-meadow-daylight",
+      "name": "Meadow Daylight Backdrop",
+      "kind": "background",
+      "workflow_category": "environment_backdrops",
+      "description": "Soft overcast daylight meadow lighting for realistic, grounded portrait presentation.",
+      "visual_layer": "backdrop",
+      "css_class": "bg-meadow-daylight"
     },
     {
       "id": "cos-theme-winter-frost",
       "name": "Seasonal Frost Accent Theme",
       "kind": "seasonal_theme",
+      "workflow_category": "seasonal_and_badges",
       "description": "Optional crisp winter snow-accent theme applied purely to the surrounding UI chrome.",
       "visual_layer": "theme",
       "css_class": "theme-winter-frost"
     },
     {
+      "id": "cos-theme-autumn-ember",
+      "name": "Seasonal Autumn Accent Theme",
+      "kind": "seasonal_theme",
+      "workflow_category": "seasonal_and_badges",
+      "description": "Warm amber and parchment UI palette inspired by crisp autumn routes.",
+      "visual_layer": "theme",
+      "css_class": "theme-autumn-ember"
+    },
+    {
       "id": "cos-acc-explorer-scarf",
       "name": "Explorer Scarf Badge Icon",
       "kind": "accessory_badge",
+      "workflow_category": "seasonal_and_badges",
       "description": "Displayed alongside the avatar card as a collectible badge — does not modify or draw over the official Pokémon artwork.",
       "visual_layer": "corner_badge",
       "badge_label": "Explorer Scarf"
     },
     {
+      "id": "cos-acc-collector-stamp",
+      "name": "Collector Edition Stamp",
+      "kind": "accessory_badge",
+      "workflow_category": "seasonal_and_badges",
+      "description": "Subtle metallic corner stamp marking a milestone-earned visual refresh.",
+      "visual_layer": "corner_badge",
+      "badge_label": "Collector Edition"
+    },
+    {
       "id": "cos-fx-sparkle-aura",
       "name": "Subtle Starlight Sparkle Ring",
       "kind": "visual_effect",
+      "workflow_category": "seasonal_and_badges",
       "description": "Gentle pulsing sparkle ring rendered behind the avatar container on milestone weeks.",
       "visual_layer": "effect",
       "css_class": "fx-sparkle"

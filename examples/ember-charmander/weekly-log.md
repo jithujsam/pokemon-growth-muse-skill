@@ -19,7 +19,7 @@
 - Badge earned: **Citation Scout Badge**
 
 ### Evolution progress
-- Next stage **Charmeleon**: Reach Level 16 (currently Level 1)
+- Next stage **Charmeleon**: Reach Level 16 (currently Level 1; difficulty: balanced)
 
 ### Makeover suggestion
 - **Official Shiny Palette** (shiny variant) — Switches the displayed official artwork layer to the species' verified official shiny colouration (Pokémon HOME reference). Standard official artwork remains available as the default. Official reference: https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/shiny/4.png *(Optional; requires your approval. Standard official artwork remains the default.)*

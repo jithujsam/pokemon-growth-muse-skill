@@ -17,7 +17,7 @@
 **Charmander ★** → Charmeleon → Charizard
 
 Next evolution requirements:
-- **Charmeleon**: Reach Level 16 (currently Level 1)
+- **Charmeleon**: Reach Level 16 (currently Level 1; difficulty: balanced)
 
 ## Featured Active Milestones
 

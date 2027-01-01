@@ -12,11 +12,11 @@
 - No active milestone advanced during the past seven days.
 
 ### Evolution progress
-- Next stage **Raichu**: Reach Level 18 (currently Level 10); Complete 5 verified achievements (currently 1)
-- Next stage **Alolan Raichu**: Reach Level 18 (currently Level 10); Complete 5 verified achievements (currently 1)
+- Next stage **Raichu**: Reach Level 23 (currently Level 10; difficulty: hardcore); Complete 5 verified achievements (currently 1)
+- Next stage **Alolan Raichu**: Reach Level 23 (currently Level 10; difficulty: hardcore); Complete 5 verified achievements (currently 1)
 
 ### Makeover suggestion
-- **Starlit Route Backdrop** (background) — Deep twilight sky backdrop with soft pixel-style starlight behind the unmodified official artwork. *(Optional; requires your approval. Standard official artwork remains the default.)*
+- **Starlit Route Backdrop** (background) — Deep twilight sky backdrop with soft starlight behind the unmodified official Pokémon artwork. *(Optional; requires your approval. Standard official artwork remains the default.)*
 
 ### Next milestone
 - Thunder Stone Mastery Project (50.0% — 2 of 4 criteria completed.)
@@ -41,11 +41,11 @@
 - Ability demonstrated: **Deterministic Validation**
 
 ### Evolution progress
-- Next stage **Raichu**: Reach Level 18 (currently Level 10); Complete 5 verified achievements (currently 1)
-- Next stage **Alolan Raichu**: Reach Level 18 (currently Level 10); Complete 5 verified achievements (currently 1)
+- Next stage **Raichu**: Reach Level 23 (currently Level 10; difficulty: hardcore); Complete 5 verified achievements (currently 1)
+- Next stage **Alolan Raichu**: Reach Level 23 (currently Level 10; difficulty: hardcore); Complete 5 verified achievements (currently 1)
 
 ### Makeover suggestion
-- **Classic Pokédex Frame** (background frame) — Soft warm-red bezel frame around the profile card inspired by handheld Pokédex screens. *(Optional; requires your approval. Standard official artwork remains the default.)*
+- **Classic Card Frame (Matte)** (card frame) — Original collectible-card-inspired matte border with clean type header bar and Dex stats footer. Inspired by classic trading cards without copying copyrighted card art. *(Optional; requires your approval. Standard official artwork remains the default.)*
 
 ### Next milestone
 - Thunder Stone Mastery Project (50.0% — 2 of 4 criteria completed.)

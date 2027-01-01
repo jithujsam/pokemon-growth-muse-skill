@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "agent_id": "ember-charmander",
   "reviews": [
     {
@@ -46,17 +46,19 @@
       "evolution_check": {
         "eligible": false,
         "can_evolve": true,
+        "difficulty_mode": "balanced",
         "options": [],
         "is_branching": false,
         "blockers": [
           {
             "to": "Charmeleon",
             "missing": [
-              "Reach Level 16 (currently Level 1)"
+              "Reach Level 16 (currently Level 1; difficulty: balanced)"
             ]
           }
         ],
         "completed_achievements": 2,
+        "major_achievements": 1,
         "distinct_categories": [
           "Execution and delivery",
           "Research and discovery"

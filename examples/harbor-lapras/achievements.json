@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.1.0",
+  "agent_id": "harbor-lapras",
+  "categories": [
+    "Research and discovery",
+    "Problem solving",
+    "Execution and delivery",
+    "Learning and capability",
+    "Reliability and quality",
+    "Project completion",
+    "Collaboration and coordination",
+    "Innovation and initiative"
+  ],
+  "items": [
+    {
+      "id": "ms-harbor-001",
+      "name": "Calm Onboarding Playbook",
+      "category": "Collaboration and coordination",
+      "description": "Created a friendly step-by-step setup guide for new users.",
+      "completion_criteria": "Reviewed and tested end-to-end with zero dead links.",
+      "status": "verified",
+      "progress_percent": 100.0,
+      "progress_basis": "All completion criteria verified with evidence.",
+      "criteria_checklist": [],
+      "evidence": "Onboarding guide walkthrough completed with 0 broken links.",
+      "dedup_key": "cd7f7840cd9b78f1",
+      "date_started": "2026-12-21",
+      "date_completed": "2026-12-25",
+      "xp_reward": 50,
+      "xp_tier": "major",
+      "unlocks": {
+        "badge": {
+          "name": "Voyager Crest",
+          "description": "Delivered a verified onboarding playbook."
+        }
+      }
+    }
+  ]
+}

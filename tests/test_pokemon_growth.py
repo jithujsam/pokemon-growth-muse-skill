@@ -20,17 +20,21 @@ from pokedex_core import (
     add_ability,
     add_milestone,
     approve_evolution,
+    build_space_manifest,
     check_evolution_eligibility,
     complete_milestone,
     compute_level_from_xp,
+    compute_look_inventory,
     decide_cosmetic,
     export_profile,
+    get_onboarding_interview,
     init_profile,
     load_agent,
     queue_cosmetic_suggestion,
     queue_evolution_approval,
     record_learning_or_trust_note,
     run_weekly_review,
+    set_difficulty_mode,
     total_xp_for_level,
     update_milestone_progress,
     validate_profile,
@@ -457,6 +461,100 @@ class TestPokemonGrowthScenarios(unittest.TestCase):
                         txt = file.read_text(encoding="utf-8").lower()
                         self.assertNotIn("mochi", txt, f"Found 'mochi' in {file}")
                         self.assertNotIn("pika_backend", txt, f"Found 'pika_backend' in {file}")
+
+
+    def test_11_onboarding_interview_and_muse_space_manifest(self) -> None:
+        prompts = get_onboarding_interview()
+        self.assertGreaterEqual(len(prompts), 5)
+        self.assertIn("Which Pokémon do you like", prompts[0]["question"])
+        d = init_profile(
+            self.root,
+            "space-agent",
+            "Aurora",
+            "Charmander",
+            difficulty_mode="balanced",
+            focus_areas=["Research", "Docs"],
+            pose_examples=["Standing calmly facing camera"],
+            preferred_card_style="cos-card-classic-matte",
+            created_date="2027-01-01",
+        )
+        views = write_all_views(d)
+        self.assertTrue(views["space_manifest"].exists())
+        manifest = json.loads(views["space_manifest"].read_text(encoding="utf-8"))
+        self.assertEqual(manifest["platform"], "Meta Muse")
+        self.assertTrue(manifest["auto_create_on_install"])
+        self.assertEqual(manifest["pose_policy"], "standing_neutral_camera_facing")
+        self.assertEqual(manifest["entry_file"], "pokedex.html")
+        self.assertEqual(validate_profile(d), [])
+
+    def test_12_difficulty_modes_control_xp_and_evolution(self) -> None:
+        d = init_profile(
+            self.root,
+            "hc-agent",
+            "Granite",
+            "Charmander",
+            starting_level=19,
+            difficulty_mode="hardcore",
+            created_date="2027-01-01",
+        )
+        # Hardcore mode rejects small/significant XP milestones
+        with self.assertRaises(PokedexError):
+            add_milestone(
+                d,
+                milestone_id="ms-small",
+                name="Tiny Task",
+                category="Execution and delivery",
+                description="Too small for hardcore mode.",
+                completion_criteria="Done.",
+                xp_reward="small",
+                status="verified",
+                evidence="small.md",
+            )
+        # Major milestone succeeds in hardcore mode
+        add_milestone(
+            d,
+            milestone_id="ms-major",
+            name="Ship Core Architecture",
+            category="Project completion",
+            description="Big verified milestone.",
+            completion_criteria="Verified end-to-end.",
+            xp_reward="major",
+            status="verified",
+            evidence="arch-release.md",
+        )
+        prof, ach, _ = load_agent(d)
+        evo = check_evolution_eligibility(prof, ach)
+        # Hardcore scales Charmander min_level 16 * 1.25 = 20 and min_ach = 5
+        self.assertFalse(evo["eligible"])
+        self.assertEqual(evo["difficulty_mode"], "hardcore")
+        # Require explicit approver to switch difficulty
+        with self.assertRaises(PokedexError):
+            set_difficulty_mode(d, "casual", approved_by="  ")
+        set_difficulty_mode(d, "casual", approved_by="Trainer Alex")
+        prof, ach, _ = load_agent(d)
+        evo_casual = check_evolution_eligibility(prof, ach)
+        self.assertTrue(evo_casual["eligible"])
+        self.assertEqual(validate_profile(d), [])
+
+    def test_13_neutral_pose_validation_and_single_stage_look_inventory(self) -> None:
+        d = init_profile(self.root, "lapras-look", "Harbor", "Lapras", created_date="2027-01-01")
+        prof, _, _ = load_agent(d)
+        inv = compute_look_inventory(prof)
+        self.assertTrue(inv["is_non_evolving"])
+        self.assertEqual(inv["pose_requirement"], "standing_neutral_camera_facing")
+        self.assertGreaterEqual(inv["counts"]["official_portrait_styles"], 3)
+        self.assertGreaterEqual(inv["counts"]["card_inspired_frames"], 4)
+        self.assertGreaterEqual(inv["counts"]["environment_backdrops"], 4)
+        self.assertIsNotNone(inv["single_stage_note"])
+        views = write_all_views(d)
+        html_text = views["pokedex_html"].read_text(encoding="utf-8")
+        self.assertIn("Visual Look &amp; Card-Frame Workflow", html_text)
+        self.assertIn("HOME 3D", html_text)
+        # Validator must reject action/mid-move pose styles
+        prof["avatar"]["pose_spec"]["style"] = "mid_attack_action"
+        (d / "profile.json").write_text(json.dumps(prof, indent=2), encoding="utf-8")
+        errs = validate_profile(d)
+        self.assertTrue(any("standing_neutral_camera_facing" in e for e in errs))
 
 
 if __name__ == "__main__":

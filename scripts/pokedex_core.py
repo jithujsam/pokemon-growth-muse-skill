@@ -9,21 +9,25 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
+SUPPORTED_SCHEMA_VERSIONS = ("1.0.0", "1.1.0")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
 SPECIES_CATALOG_PATH = DATA_DIR / "species_catalog.json"
 COSMETIC_CATALOG_PATH = DATA_DIR / "cosmetic_catalog.json"
+WORKFLOW_CONFIG_PATH = DATA_DIR / "workflow_config.json"
 
 VALID_STATUSES = ("locked", "in_progress", "completed", "verified")
 VALID_CONFIDENCE = ("emerging", "established", "strong")
 VALID_APPROVAL_STATUSES = ("pending", "approved", "declined", "applied")
+VALID_DIFFICULTY_MODES = ("casual", "balanced", "hardcore")
 
 DEFAULT_CATEGORIES = [
     "Research and discovery",
@@ -104,6 +108,142 @@ def load_species_catalog() -> dict[str, Any]:
 
 def load_cosmetic_catalog() -> dict[str, Any]:
     return load_json(COSMETIC_CATALOG_PATH)
+
+
+def load_workflow_config() -> dict[str, Any]:
+    return load_json(WORKFLOW_CONFIG_PATH)
+
+
+def get_difficulty_rules(mode: str = "balanced") -> dict[str, Any]:
+    key = mode.strip().lower()
+    if key not in VALID_DIFFICULTY_MODES:
+        raise PokedexError(
+            f"Invalid difficulty_mode {mode!r}. Choose one of: {', '.join(VALID_DIFFICULTY_MODES)}"
+        )
+    wf = load_workflow_config()
+    return dict(wf["difficulty_modes"][key])
+
+
+def get_onboarding_interview() -> list[dict[str, Any]]:
+    return list(load_workflow_config()["onboarding_interview"])
+
+
+def _build_portrait_styles(species_info: dict[str, Any]) -> list[dict[str, Any]]:
+    """Build verified calm, standing, camera-facing official portrait options (no action poses)."""
+    styles: list[dict[str, Any]] = []
+    dex = species_info.get("dex_number")
+    std_url = species_info.get("official_artwork_url")
+    if std_url:
+        styles.append(
+            {
+                "id": "portrait-official-pokedex",
+                "label": "Official Pokédex Standing Portrait",
+                "source_name": species_info.get("artwork_source_name") or "Official Pokémon Pokédex (pokemon.com)",
+                "url": std_url,
+                "pose": "standing_neutral_camera_facing",
+                "is_official": True,
+                "is_shiny": False,
+            }
+        )
+    if dex:
+        styles.append(
+            {
+                "id": "portrait-pokemon-home",
+                "label": "Pokémon HOME Neutral 3D Render",
+                "source_name": "Pokémon HOME render via PokéAPI/sprites",
+                "url": f"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/{int(dex)}.png",
+                "pose": "standing_neutral_camera_facing",
+                "is_official": True,
+                "is_shiny": False,
+            }
+        )
+    shiny = species_info.get("shiny") or {}
+    if shiny.get("is_official_shiny") and shiny.get("official_reference_url"):
+        styles.append(
+            {
+                "id": "portrait-pokemon-home-shiny",
+                "label": "Pokémon HOME Official Shiny Render",
+                "source_name": shiny.get("reference_source_name") or "Pokémon HOME shiny render via PokéAPI/sprites",
+                "url": shiny["official_reference_url"],
+                "pose": "standing_neutral_camera_facing",
+                "is_official": True,
+                "is_shiny": True,
+            }
+        )
+    return styles
+
+
+def compute_look_inventory(profile: dict[str, Any]) -> dict[str, Any]:
+    """Summarize all available forms, neutral portrait styles, card-inspired frames, and looks for a Pokémon."""
+    cos_items = load_cosmetic_catalog()["items"]
+    avatar = profile["avatar"]
+    evo = profile["evolution"]
+    shiny_ok = bool((avatar.get("shiny_reference") or {}).get("is_official_shiny"))
+    portraits = avatar.get("portrait_styles") or _build_portrait_styles(
+        {
+            "dex_number": avatar.get("dex_number"),
+            "official_artwork_url": avatar.get("official_artwork_url"),
+            "artwork_source_name": avatar.get("artwork_source_name"),
+            "shiny": avatar.get("shiny_reference"),
+        }
+    )
+
+    counts: dict[str, int] = {}
+    for item in cos_items:
+        if item.get("requires_verified_shiny") and not shiny_ok:
+            continue
+        cat = item.get("workflow_category", "other")
+        counts[cat] = counts.get(cat, 0) + 1
+
+    canonical_forms_count = 1 + len(evo.get("special_forms", []))
+    total_looks = len(portraits) + len(evo.get("special_forms", [])) + sum(counts.values())
+
+    return {
+        "species": avatar["species"],
+        "is_non_evolving": evo.get("can_evolve") is False,
+        "pose_requirement": "standing_neutral_camera_facing",
+        "counts": {
+            "official_portrait_styles": len(portraits),
+            "canonical_forms_including_standard": canonical_forms_count,
+            "card_inspired_frames": counts.get("card_inspired_frames", 0),
+            "environment_backdrops": counts.get("environment_backdrops", 0),
+            "official_shiny_variants": counts.get("official_shiny", 0),
+            "seasonal_and_badges": counts.get("seasonal_and_badges", 0),
+            "total_visual_options": total_looks,
+        },
+        "portrait_styles": portraits,
+        "special_forms": evo.get("special_forms", []),
+        "single_stage_note": (
+            f"{avatar['species']} keeps its evolution honest (no invented evolution). "
+            f"It can still rotate through {total_looks} visual combinations across neutral official portraits, "
+            "card-inspired frames, realistic habitat backdrops, shiny preview, and seasonal themes."
+            if evo.get("can_evolve") is False
+            else None
+        ),
+    }
+
+
+def build_space_manifest(profile: dict[str, Any]) -> dict[str, Any]:
+    """Build the Meta Muse Space web app manifest for automatic Pokédex Space creation on install."""
+    agent = profile["agent"]
+    avatar = profile["avatar"]
+    wf = load_workflow_config()["muse_space"]
+    title = wf["default_title_pattern"].format(agent_name=agent["name"], species=avatar["species"])
+    return {
+        "manifest_version": SCHEMA_VERSION,
+        "platform": "Meta Muse",
+        "space_type": wf["space_type"],
+        "auto_create_on_install": True,
+        "title": title,
+        "agent_id": agent["id"],
+        "species": avatar["species"],
+        "dex_number": avatar.get("dex_number"),
+        "entry_file": wf["entry_template"],
+        "sync_files": list(wf["sync_files"]),
+        "pose_policy": "standing_neutral_camera_facing",
+        "difficulty_mode": profile["progression"].get("difficulty_mode", "balanced"),
+        "requires_safe_confirmation_if_existing": True,
+    }
 
 
 def normalize_species_key(species: str) -> str:
@@ -318,15 +458,21 @@ def init_profile(
     starting_level: int = 1,
     review_day: str = "Sunday",
     form: str | None = None,
+    difficulty_mode: str = "balanced",
+    focus_areas: list[str] | None = None,
+    pose_examples: list[str] | None = None,
+    preferred_card_style: str | None = None,
     created_date: str | None = None,
     custom_species: dict[str, Any] | None = None,
     level_curve: dict[str, int] | None = None,
     overwrite: bool = False,
 ) -> Path:
-    """Create a brand-new, isolated Pokédex profile directory for an agent."""
+    """Create a brand-new, isolated Pokédex profile directory for a Meta Muse agent."""
     safe_id = validate_agent_id(agent_id)
     if starting_level < 1:
         raise PokedexError("starting_level must be >= 1.")
+    diff_rules = get_difficulty_rules(difficulty_mode)
+    diff_key = difficulty_mode.strip().lower()
 
     agent_dir = root_dir / safe_id
     if (agent_dir / "profile.json").exists() and not overwrite:
@@ -337,6 +483,7 @@ def init_profile(
     selected_form = form or species_info.get("form") or "Standard"
     curve = {**DEFAULT_LEVEL_CURVE, **(level_curve or {})}
     baseline_xp = total_xp_for_level(starting_level, curve)
+    portrait_styles = _build_portrait_styles(species_info)
 
     evolved_note = None
     if species_info.get("evolution_stage") and species_info["evolution_stage"] > 1:
@@ -347,25 +494,46 @@ def init_profile(
     elif species_info.get("can_evolve") is False:
         evolved_note = (
             f"Started as {species_info['name']}, which does not evolve further. "
-            "Mastery milestones are used instead of invented evolutions."
+            "Mastery milestones and the visual look/card-frame workflow are used instead of invented evolutions."
         )
 
     profile: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "meta": {
+            "platform": "Meta Muse",
             "created_at": today,
             "last_updated": today,
             "review_day": review_day,
             "review_cadence_days": 7,
             "disclaimer": (
-                "Fan-made Pokémon-inspired growth profile. Not affiliated with or endorsed by "
-                "Nintendo, Game Freak, Creatures Inc., or The Pokémon Company."
+                "Fan-made Pokémon-inspired growth profile built specifically for Meta Muse. "
+                "Not affiliated with or endorsed by Meta, Nintendo, Game Freak, Creatures Inc., or The Pokémon Company."
             ),
         },
         "agent": {
             "id": safe_id,
             "name": agent_name.strip(),
             "role": role.strip(),
+        },
+        "onboarding": {
+            "completed": True,
+            "interview_date": today,
+            "pokemon_choice": species_info["name"],
+            "focus_areas": list(focus_areas or [role.strip()]),
+            "difficulty_mode": diff_key,
+            "pose_preference": "standing_neutral_camera_facing",
+            "user_pose_examples": list(pose_examples or []),
+            "preferred_card_style": preferred_card_style,
+            "browser_verified": bool(species_info.get("chain_verified")),
+        },
+        "muse_space": {
+            "enabled": True,
+            "auto_create_on_install": True,
+            "space_type": "pokedex_web_app",
+            "title": f"{agent_name.strip()}'s Pokédex — {species_info['name']}",
+            "entry_file": "pokedex.html",
+            "space_id": None,
+            "sync_status": "ready_to_create",
         },
         "avatar": {
             "species": species_info["name"],
@@ -381,10 +549,22 @@ def init_profile(
             "artwork_source_name": species_info.get("artwork_source_name"),
             "accessed_date": species_info.get("accessed_date") or today,
             "shiny_reference": species_info.get("shiny"),
+            "pose_spec": {
+                "style": "standing_neutral_camera_facing",
+                "pose_verified": bool(species_info.get("official_artwork_url")),
+                "reject_action_poses": True,
+                "notes": "Calm, neutral, standing Pokémon looking at the camera — not mid-move or mid-attack.",
+                "user_examples": list(pose_examples or []),
+            },
+            "portrait_styles": portrait_styles,
+            "active_portrait_id": portrait_styles[0]["id"] if portrait_styles else None,
             "integrity_policy": "preserve-official-base-design",
             "bundled_copyrighted_assets": False,
         },
         "progression": {
+            "difficulty_mode": diff_key,
+            "difficulty_label": diff_rules["label"],
+            "difficulty_rules": diff_rules,
             "starting_level": starting_level,
             "starting_baseline_xp": baseline_xp,
             "earned_xp": 0,
@@ -434,6 +614,28 @@ def init_profile(
     return agent_dir
 
 
+def set_difficulty_mode(
+    agent_dir: Path,
+    mode: str,
+    *,
+    approved_by: str,
+    updated_date: str | None = None,
+) -> dict[str, Any]:
+    """Update progression/evolution difficulty mode strictly with explicit user approval."""
+    if not approved_by.strip():
+        raise PokedexError("Explicit user approval (approved_by) is required to change difficulty mode.")
+    rules = get_difficulty_rules(mode)
+    key = mode.strip().lower()
+    profile, achievements, weekly_reviews = load_agent(agent_dir)
+    profile["progression"]["difficulty_mode"] = key
+    profile["progression"]["difficulty_label"] = rules["label"]
+    profile["progression"]["difficulty_rules"] = rules
+    if "onboarding" in profile:
+        profile["onboarding"]["difficulty_mode"] = key
+    save_agent(agent_dir, profile, achievements, weekly_reviews, updated_date=updated_date or utc_today())
+    return {"difficulty_mode": key, "label": rules["label"], "rules": rules, "approved_by": approved_by.strip()}
+
+
 def add_milestone(
     agent_dir: Path,
     *,
@@ -471,6 +673,14 @@ def add_milestone(
 
     if reward_int <= 0:
         raise PokedexError("XP reward must be a positive integer. Zero or negative XP rewards are forbidden.")
+
+    # Enforce user-selected difficulty mode (e.g., hardcore = big milestones only)
+    diff_mode = profile["progression"].get("difficulty_mode", "balanced")
+    if diff_mode == "hardcore" and reward_int < XP_TIERS["major"]:
+        raise PokedexError(
+            f"Difficulty mode is 'hardcore' (big milestones only). XP reward {reward_int} is below "
+            f"the minimum major threshold ({XP_TIERS['major']} XP). Record smaller tasks as notes or switch difficulty."
+        )
 
     # Duplicate ID guard
     if any(item["id"] == milestone_id for item in achievements["items"]):
@@ -770,21 +980,33 @@ def check_evolution_eligibility(profile: dict[str, Any], achievements: dict[str,
         }
 
     level = profile["progression"]["level"]
+    diff_mode = profile["progression"].get("difficulty_mode", "balanced")
+    diff_rules = profile["progression"].get("difficulty_rules") or get_difficulty_rules(diff_mode)
+    lvl_mult = float(diff_rules.get("min_level_multiplier", 1.0))
+    diff_min_ach = int(diff_rules.get("min_achievements_for_evolution", 0))
+    require_major = bool(diff_rules.get("require_major_for_evolution", False))
+
     completed = [i for i in achievements.get("items", []) if i.get("status") in ("completed", "verified")]
     completed_count = len(completed)
+    major_completed_count = sum(1 for i in completed if int(i.get("xp_reward", 0)) >= XP_TIERS["major"])
     distinct_categories = {i.get("category") for i in completed if i.get("category")}
 
     eligible_options = []
     blockers = []
     for option in evo["next_evolutions"]:
-        min_level = int(option.get("min_level", 1))
-        min_ach = int(option.get("min_completed_achievements", 0))
+        base_min_level = int(option.get("min_level", 1))
+        min_level = max(1, int(math.ceil(base_min_level * lvl_mult))) if diff_mode != "balanced" else base_min_level
+        opt_min_ach = int(option.get("min_completed_achievements", 0))
+        min_ach = max(opt_min_ach, diff_min_ach) if diff_mode == "hardcore" else (
+            min(opt_min_ach, diff_min_ach) if (diff_mode == "casual" and opt_min_ach > 0) else opt_min_ach
+        )
         missing = []
         if level < min_level:
-            missing.append(f"Reach Level {min_level} (currently Level {level})")
+            missing.append(f"Reach Level {min_level} (currently Level {level}; difficulty: {diff_mode})")
         if completed_count < min_ach:
             missing.append(f"Complete {min_ach} verified achievements (currently {completed_count})")
-        # Charmander line quality check: at least 1 achievement when evolving
+        if require_major and major_completed_count < 1:
+            missing.append("Complete at least 1 major/exceptional milestone (hardcore mode)")
         if completed_count == 0 and min_ach == 0:
             missing.append("Complete at least 1 verified meaningful milestone")
 
@@ -796,10 +1018,12 @@ def check_evolution_eligibility(profile: dict[str, Any], achievements: dict[str,
     return {
         "eligible": bool(eligible_options),
         "can_evolve": True,
+        "difficulty_mode": diff_mode,
         "options": eligible_options,
         "is_branching": len(evo["next_evolutions"]) > 1,
         "blockers": blockers,
         "completed_achievements": completed_count,
+        "major_achievements": major_completed_count,
         "distinct_categories": sorted(distinct_categories),
         "requires_user_approval": True,
     }
@@ -862,6 +1086,7 @@ def approve_evolution(
     old_shiny = bool(profile["cosmetics"]["active"].get("variant") == "shiny")
 
     # Update immutable base avatar to the evolved official species (preserving shiny status if approved previously).
+    new_portraits = _build_portrait_styles(new_species)
     profile["avatar"].update(
         {
             "species": new_species["name"],
@@ -877,8 +1102,12 @@ def approve_evolution(
             "artwork_source_name": new_species.get("artwork_source_name"),
             "accessed_date": new_species.get("accessed_date") or today,
             "shiny_reference": new_species.get("shiny"),
+            "portrait_styles": new_portraits,
+            "active_portrait_id": new_portraits[0]["id"] if new_portraits else None,
         }
     )
+    if "muse_space" in profile:
+        profile["muse_space"]["title"] = f"{profile['agent']['name']}'s Pokédex — {new_species['name']}"
 
     profile["evolution"]["current_stage"] = new_species.get("evolution_stage")
     profile["evolution"]["can_evolve"] = new_species.get("can_evolve")
@@ -1218,8 +1447,12 @@ def validate_profile(agent_dir: Path) -> list[str]:
     except Exception as exc:
         return [f"JSON parse/load error: {exc}"]
 
-    if profile.get("schema_version") != SCHEMA_VERSION:
+    if profile.get("schema_version") not in SUPPORTED_SCHEMA_VERSIONS:
         errors.append(f"Unsupported schema_version: {profile.get('schema_version')!r}")
+
+    diff_mode = profile.get("progression", {}).get("difficulty_mode", "balanced")
+    if diff_mode not in VALID_DIFFICULTY_MODES:
+        errors.append(f"Invalid difficulty_mode: {diff_mode!r}")
 
     agent = profile.get("agent", {})
     if not agent.get("id") or not SLUG_RE.match(str(agent.get("id", ""))):
@@ -1234,6 +1467,11 @@ def validate_profile(agent_dir: Path) -> list[str]:
         errors.append("Copyright integrity violation: bundled_copyrighted_assets must not be true without permission.")
     if avatar.get("official_artwork_url") and not str(avatar["official_artwork_url"]).startswith("https://"):
         errors.append("avatar.official_artwork_url must use https://")
+    pose_spec = avatar.get("pose_spec")
+    if pose_spec and pose_spec.get("style") != "standing_neutral_camera_facing":
+        errors.append(
+            f"Unsupported pose_spec.style {pose_spec.get('style')!r}: avatar must use 'standing_neutral_camera_facing'."
+        )
 
     # Verify evolution consistency with catalog when verified
     evo = profile.get("evolution", {})

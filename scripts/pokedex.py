@@ -16,10 +16,13 @@ from pokedex_core import (
     add_ability,
     add_milestone,
     approve_evolution,
+    build_space_manifest,
     check_evolution_eligibility,
     complete_milestone,
+    compute_look_inventory,
     decide_cosmetic,
     export_profile,
+    get_onboarding_interview,
     init_profile,
     load_agent,
     load_species_catalog,
@@ -27,6 +30,7 @@ from pokedex_core import (
     queue_evolution_approval,
     record_learning_or_trust_note,
     run_weekly_review,
+    set_difficulty_mode,
     update_milestone_progress,
     validate_profile,
     verify_export_bundle,
@@ -45,8 +49,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    # list-species
+    # list-species & interview
     sub.add_parser("list-species", help="List Pokémon included in the verified offline catalog")
+    sub.add_parser("interview", help="Print the personalised Meta Muse onboarding interview prompts")
 
     # init
     p_init = sub.add_parser("init", help="Create a new isolated Pokédex profile for a Meta Muse agent")
@@ -58,8 +63,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--starting-level", type=int, default=1, help="Starting level (default: 1)")
     p_init.add_argument("--review-day", default="Sunday", help="Weekly review day (default: Sunday)")
     p_init.add_argument("--form", default=None, help="Optional official form label")
+    p_init.add_argument("--difficulty", default="balanced", choices=["casual", "balanced", "hardcore"], help="Evolution & XP difficulty mode")
+    p_init.add_argument("--focus", action="append", default=None, help="Personalised milestone focus area (repeatable)")
+    p_init.add_argument("--pose-example", action="append", default=None, help="User-supplied neutral pose example reference (repeatable)")
+    p_init.add_argument("--card-style", default=None, help="Optional preferred card-inspired frame ID")
     p_init.add_argument("--species-json", type=Path, default=None, help="Path to custom verified species JSON")
     p_init.add_argument("--render", action="store_true", help="Also generate Markdown and HTML views")
+
+    # difficulty-set / look-inventory / space-manifest
+    p_df = sub.add_parser("difficulty-set", help="Change difficulty mode (requires explicit user approval)")
+    p_df.add_argument("--profile-dir", type=Path, required=True)
+    p_df.add_argument("--mode", required=True, choices=["casual", "balanced", "hardcore"])
+    p_df.add_argument("--approved-by", required=True)
+
+    p_lk = sub.add_parser("look-inventory", help="Show available forms, neutral portraits, card frames, and looks")
+    p_lk.add_argument("--profile-dir", type=Path, required=True)
+
+    p_sp = sub.add_parser("space-manifest", help="Emit the Meta Muse Space Pokédex web app manifest")
+    p_sp.add_argument("--profile-dir", type=Path, required=True)
 
     # milestone add
     p_ms = sub.add_parser("milestone-add", help="Add an active milestone or completed achievement")
@@ -183,6 +204,8 @@ def main(argv: list[str] | None = None) -> int:
                 for k, v in cat["species"].items()
             ]
             _print_json(rows)
+        elif cmd == "interview":
+            _print_json(get_onboarding_interview())
         elif cmd == "init":
             custom = json.loads(args.species_json.read_text(encoding="utf-8")) if args.species_json else None
             out_dir = init_profile(
@@ -194,11 +217,23 @@ def main(argv: list[str] | None = None) -> int:
                 starting_level=args.starting_level,
                 review_day=args.review_day,
                 form=args.form,
+                difficulty_mode=args.difficulty,
+                focus_areas=args.focus,
+                pose_examples=args.pose_example,
+                preferred_card_style=args.card_style,
                 custom_species=custom,
             )
             if args.render:
                 write_all_views(out_dir)
             _print_json({"created": str(out_dir)})
+        elif cmd == "difficulty-set":
+            _print_json(set_difficulty_mode(args.profile_dir, args.mode, approved_by=args.approved_by))
+        elif cmd == "look-inventory":
+            profile, _, _ = load_agent(args.profile_dir)
+            _print_json(compute_look_inventory(profile))
+        elif cmd == "space-manifest":
+            profile, _, _ = load_agent(args.profile_dir)
+            _print_json(build_space_manifest(profile))
         elif cmd == "milestone-add":
             xp_val: int | str = int(args.xp) if args.xp.isdigit() else args.xp
             rec = add_milestone(
