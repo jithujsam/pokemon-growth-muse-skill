@@ -69,6 +69,10 @@ Once your Space passes screenshot audit (0 broken images) and your tiny profile 
   <sub><em>User-approved real Meta Muse avatar example (calm, neutral, camera-facing pose). No official Pokémon artwork is bundled.</em></sub>
 </div>
 
+## Contact & Issues
+
+If you run into any issues or have questions, feel free to reach out at **jithujsam18@gmail.com**.
+
 ## Disclaimer
 
 This is an independent, **fan-made**, Pokémon-inspired reference skill built specifically for Meta Muse. It is **not** affiliated with, sponsored by, or endorsed by **Meta, Nintendo, Game Freak, Creatures Inc., or The Pokémon Company**.
