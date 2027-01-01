@@ -1,5 +1,5 @@
 name: pokemon_growth
 title: Pokémon Growth
-description: Tracks verified agent milestones, XP, levels, canonical evolution, live Pokémon avatars, and a linked Pokédex Space.
+description: Silent, reward-based Pokémon growth system for Meta Muse tracking XP, friendship, happiness, evolution, and optional Pokédex views.
 category: productivity
-include_in_prompt: true
+include_in_prompt: false
