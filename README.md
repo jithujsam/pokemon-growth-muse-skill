@@ -82,7 +82,11 @@ data/pokemon_master.csv  GitHub-only master CSV (1,025 official Pokémon)
 
 ## Screenshots & Avatar Examples
 
-> *Add only **user-approved real Meta Muse avatar examples** and Pokédex Space screenshots here — no official Pokémon artwork is bundled in this repository.*
+<div align="center">
+  <img src="assets/charmander-avatar-example.jpg" alt="User-approved Charmander Meta Muse avatar example" width="220" />
+  <br />
+  <sub><em>User-approved real Meta Muse avatar example (Charmander — calm, neutral, camera-facing pose). No official Pokémon artwork is bundled.</em></sub>
+</div>
 
 ## Disclaimer
 
